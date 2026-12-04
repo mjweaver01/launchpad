@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, ref, watch, onMounted, onUnmounted } from 'vue';
-import { Sun, Moon, Wand2 } from 'lucide-vue-next';
+import { Sun, Moon, Wand2, Sunset } from 'lucide-vue-next';
 import { useAutoThemeStore, type ThemeLevel } from '../stores/autoTheme';
 import { useDarkModeStore } from '../stores/darkMode';
 import { useRedHueStore } from '../stores/redHue';
@@ -116,7 +116,13 @@ const saveDayHours = () =>
       @change="v => appFontStore.setTextScale(Number(v))"
     />
     <UiToggle v-model="isDarkMode" label="Dark mode" :icon-off="Sun" :icon-on="Moon" />
-    <UiToggle v-model="isRedHue" label="Red shift" description="Filter blue light at night" />
+    <UiToggle
+      v-model="isRedHue"
+      label="Red shift"
+      description="Filter blue light at night"
+      :icon-on="Sunset"
+      :icon-off="Sunset"
+    />
     <UiToggle
       v-model="isAutoTheme"
       label="Auto"
