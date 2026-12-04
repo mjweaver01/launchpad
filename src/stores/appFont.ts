@@ -5,10 +5,16 @@ import { DEFAULT_APP_FONT, getFont, isFontId, type FontId } from '../assets/font
 const STORAGE_KEY = 'appFont';
 const TEXT_SCALE_KEY = 'appTextScale';
 
-/** Text size choices, as a multiple of the browser's default font size. */
-export const TEXT_SCALES = [0.9, 1, 1.1, 1.25, 1.4, 1.5, 1.75] as const;
+/** Text size range (slider), as a multiple of the browser's default font size. */
+export const TEXT_SCALE_LIMITS = { min: 0.8, max: 2, step: 0.05 } as const;
 const DEFAULT_TEXT_SCALE = 1;
-const isTextScale = (value: number) => (TEXT_SCALES as readonly number[]).includes(value);
+/** Clamp to the range and snap to the step; null if not a number. */
+const toTextScale = (value: number): number | null => {
+  if (!Number.isFinite(value) || value <= 0) return null;
+  const { min, max, step } = TEXT_SCALE_LIMITS;
+  const snapped = Math.round(value / step) * step;
+  return Math.round(Math.min(max, Math.max(min, snapped)) * 100) / 100;
+};
 
 /**
  * App-wide font and text size. The font is applied by overriding the
@@ -44,8 +50,8 @@ export const useAppFontStore = defineStore('appFont', () => {
     try {
       const saved = localStorage.getItem(STORAGE_KEY);
       if (isFontId(saved)) fontId.value = saved;
-      const savedScale = Number(localStorage.getItem(TEXT_SCALE_KEY));
-      if (isTextScale(savedScale)) textScale.value = savedScale;
+      const savedScale = toTextScale(Number(localStorage.getItem(TEXT_SCALE_KEY)));
+      if (savedScale !== null) textScale.value = savedScale;
     } catch {
       /* storage unavailable */
     }
@@ -63,8 +69,9 @@ export const useAppFontStore = defineStore('appFont', () => {
     apply();
   };
 
-  const setTextScale = (scale: number) => {
-    if (!isTextScale(scale)) return;
+  const setTextScale = (value: number) => {
+    const scale = toTextScale(value);
+    if (scale === null) return;
     textScale.value = scale;
     try {
       localStorage.setItem(TEXT_SCALE_KEY, String(scale));

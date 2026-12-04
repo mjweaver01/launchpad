@@ -4,7 +4,7 @@ import { Sun, Moon, Wand2, Sunset } from 'lucide-vue-next';
 import { useAutoThemeStore, type ThemeLevel } from '../stores/autoTheme';
 import { useDarkModeStore } from '../stores/darkMode';
 import { useRedHueStore } from '../stores/redHue';
-import { useAppFontStore, TEXT_SCALES } from '../stores/appFont';
+import { useAppFontStore, TEXT_SCALE_LIMITS } from '../stores/appFont';
 import { fontSelectOptions, type FontId } from '../assets/fonts';
 import UiToggle from './ui/UiToggle.vue';
 import UiButton from './ui/UiButton.vue';
@@ -15,10 +15,17 @@ const autoThemeStore = useAutoThemeStore();
 const darkModeStore = useDarkModeStore();
 const redHueStore = useRedHueStore();
 const appFontStore = useAppFontStore();
-const textScaleOptions = TEXT_SCALES.map(scale => ({
-  label: scale === 1 ? '100% (default)' : `${Math.round(scale * 100)}%`,
-  value: scale,
-}));
+// The slider shows the value while dragging and applies it on release:
+// resizing the page mid-drag would move the slider out from under the finger.
+const localTextScale = ref(appFontStore.textScale);
+watch(
+  () => appFontStore.textScale,
+  v => (localTextScale.value = v)
+);
+const textScaleLabel = computed(() => {
+  const percent = `${Math.round(localTextScale.value * 100)}%`;
+  return localTextScale.value === 1 ? `${percent} (default)` : percent;
+});
 
 const isDarkMode = computed({
   get: () => darkModeStore.isDarkMode,
@@ -95,6 +102,10 @@ watch(
   () => autoThemeStore.customDarkStartHour,
   v => (localDarkStart.value = v)
 );
+// The schedule's times are set rarely, so they sit behind "Edit schedule" and
+// the everyday view is just the toggles, status and overrides.
+const editingSchedule = ref(false);
+
 const saveDayHours = () =>
   autoThemeStore.updateDayTimes(localLightStart.value, localDarkStart.value);
 </script>
@@ -108,13 +119,23 @@ const saveDayHours = () =>
       :options="fontSelectOptions"
       @change="v => appFontStore.setFont(v as FontId)"
     />
-    <UiSelect
-      id="app-text-size"
-      label="Text size"
-      :model-value="appFontStore.textScale"
-      :options="textScaleOptions"
-      @change="v => appFontStore.setTextScale(Number(v))"
-    />
+    <div>
+      <label class="ui-label flex justify-between" for="app-text-size">
+        <span>Text size</span>
+        <span class="tabular-nums text-fg-muted">{{ textScaleLabel }}</span>
+      </label>
+      <input
+        id="app-text-size"
+        v-model.number="localTextScale"
+        type="range"
+        :min="TEXT_SCALE_LIMITS.min"
+        :max="TEXT_SCALE_LIMITS.max"
+        :step="TEXT_SCALE_LIMITS.step"
+        class="ui-range"
+        @change="appFontStore.setTextScale(localTextScale)"
+        @dblclick="appFontStore.setTextScale(1)"
+      />
+    </div>
     <UiToggle v-model="isDarkMode" label="Dark mode" :icon-off="Sun" :icon-on="Moon" />
     <UiToggle
       v-model="isRedHue"
@@ -162,7 +183,7 @@ const saveDayHours = () =>
           {{
             autoThemeStore.useSunSchedule
               ? 'Light and dark follow sunrise and sunset.'
-              : 'Light and dark use the hours set below.'
+              : 'Light and dark use your own times.'
           }}
           Red shift is dark plus a red filter.
         </p>
@@ -183,7 +204,17 @@ const saveDayHours = () =>
           <p class="text-xs text-fg-muted mt-1.5">Lasts until the schedule next changes.</p>
         </div>
 
-        <div class="space-y-3">
+        <UiButton
+          variant="ghost"
+          size="sm"
+          :aria-expanded="editingSchedule"
+          aria-controls="theme-schedule-editor"
+          @click="editingSchedule = !editingSchedule"
+        >
+          {{ editingSchedule ? 'Done editing schedule' : 'Edit schedule' }}
+        </UiButton>
+
+        <div v-if="editingSchedule" id="theme-schedule-editor" class="space-y-3">
           <UiToggle
             v-model="followSun"
             label="Follow sunrise and sunset"

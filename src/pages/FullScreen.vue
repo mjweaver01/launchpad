@@ -1,17 +1,7 @@
 <script setup lang="ts">
 import { ref, computed, watch, onMounted, onUnmounted } from 'vue';
 import { useRouter } from 'vue-router';
-import {
-  X,
-  Layers,
-  Sun,
-  Lock,
-  LockOpen,
-  Palette,
-  Settings2,
-  Maximize,
-  Minimize,
-} from 'lucide-vue-next';
+import { X, Layers, Sun, Lock, LockOpen, Settings2, Maximize, Minimize } from 'lucide-vue-next';
 import { useWidgetStore, useFullScreenStore } from '../stores';
 import { FULLSCREEN_LAYOUT_LIMITS, defaultFullScreenLayout } from '../stores/fullScreen';
 import Popover from '../components/ui/Popover.vue';
@@ -117,18 +107,11 @@ const onDividerKey = (event: KeyboardEvent) => {
   setClockShare(clockShare.value + (clockIsFirst.value ? delta : -delta));
 };
 
-// Theme and layout popups from the control bar, one open at a time. The bar
-// stays up while either is open.
-type PopoverState = ReturnType<typeof usePopover>;
-const themePopover = usePopover();
-const layoutPopover = usePopover();
-const isPopoverOpen = computed(() => themePopover.isOpen.value || layoutPopover.isOpen.value);
+// One settings popup from the control bar (theme, then layout), so the bar
+// has one button fewer. The bar stays up while it is open.
+const settingsPopover = usePopover();
+const isPopoverOpen = computed(() => settingsPopover.isOpen.value);
 let popoverClosedAt = 0;
-
-const togglePopover = (popover: PopoverState, other: PopoverState, event: MouseEvent) => {
-  other.close();
-  popover.toggle(event);
-};
 
 watch(isPopoverOpen, open => {
   if (open) return keepControls();
@@ -274,21 +257,11 @@ onUnmounted(() => {
         </button>
         <button
           class="rounded-lg p-1.5 hover:bg-white/15"
-          :class="{ 'bg-white/15': themePopover.isOpen.value }"
-          title="Theme"
-          aria-label="Theme"
-          :aria-expanded="themePopover.isOpen.value"
-          @click="togglePopover(themePopover, layoutPopover, $event)"
-        >
-          <Palette class="h-4 w-4" />
-        </button>
-        <button
-          class="rounded-lg p-1.5 hover:bg-white/15"
-          :class="{ 'bg-white/15': layoutPopover.isOpen.value }"
-          title="Layout"
-          aria-label="Layout"
-          :aria-expanded="layoutPopover.isOpen.value"
-          @click="togglePopover(layoutPopover, themePopover, $event)"
+          :class="{ 'bg-white/15': settingsPopover.isOpen.value }"
+          title="Settings"
+          aria-label="Settings"
+          :aria-expanded="settingsPopover.isOpen.value"
+          @click="settingsPopover.toggle($event)"
         >
           <Settings2 class="h-4 w-4" />
         </button>
@@ -305,20 +278,16 @@ onUnmounted(() => {
     </Transition>
 
     <Popover
-      :open="themePopover.isOpen.value"
-      :anchor="themePopover.anchor.value"
-      title="Theme"
-      @close="themePopover.close"
+      :open="settingsPopover.isOpen.value"
+      :anchor="settingsPopover.anchor.value"
+      title="Settings"
+      @close="settingsPopover.close"
     >
       <ThemeSettings />
-    </Popover>
-    <Popover
-      :open="layoutPopover.isOpen.value"
-      :anchor="layoutPopover.anchor.value"
-      title="Layout"
-      @close="layoutPopover.close"
-    >
-      <FullScreenSettings />
+      <section class="mt-4 border-t border-border pt-4" aria-labelledby="fs-layout-heading">
+        <h4 id="fs-layout-heading" class="ui-label">Layout</h4>
+        <FullScreenSettings />
+      </section>
     </Popover>
 
     <div ref="stageEl" class="fs-stage" :class="layoutClass" :style="stageStyle">

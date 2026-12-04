@@ -4,24 +4,50 @@ import { useDarkModeStore } from './darkMode';
 import { useRedHueStore } from './redHue';
 import { useLocationStore } from './location';
 
-// Sunset/sunrise calculation helper functions
+const RAD = Math.PI / 180;
+
+/**
+ * Sunrise and sunset as local hours of the day (0-24, fractional), using
+ * NOAA's sunrise equation; accurate to a few minutes. The old formula
+ * returned UTC hours and a wrong day length, so in Columbus in December it
+ * put sunrise at 1:22 PM and sunset at 9:41 PM.
+ * Polar day or night clamps to the sun up or down all day.
+ */
 function getSunTimes(lat: number, lon: number, date: Date) {
-  const dayOfYear = Math.floor(
-    (date.getTime() - new Date(date.getFullYear(), 0, 0).getTime()) / 86400000
-  );
-  const P = Math.asin(
-    0.39795 * Math.cos(0.2163108 + 2 * Math.atan(Math.tan(0.0086 * (dayOfYear - 186))))
-  );
-  const argument = Math.sin(0.017453 * lat) * Math.sin(P) + Math.cos(0.017453 * lat) * Math.cos(P);
-  const argument2 = Math.max(-1, Math.min(1, argument));
-  const hourAngle = Math.acos(argument2);
-  const decimalHours = 12 - (hourAngle * 180) / Math.PI / 15;
-  const sunrise = decimalHours - lon / 15;
-  const sunset = 24 - decimalHours - lon / 15;
+  const day = new Date(date.getFullYear(), date.getMonth(), date.getDate());
+  const dayOfYear =
+    Math.round((day.getTime() - new Date(date.getFullYear(), 0, 1).getTime()) / 86400000) + 1;
+  // Fractional year (radians)
+  const g = ((2 * Math.PI) / 365) * (dayOfYear - 1);
+  // Equation of time (minutes) and solar declination (radians)
+  const eqTime =
+    229.18 *
+    (0.000075 +
+      0.001868 * Math.cos(g) -
+      0.032077 * Math.sin(g) -
+      0.014615 * Math.cos(2 * g) -
+      0.040849 * Math.sin(2 * g));
+  const decl =
+    0.006918 -
+    0.399912 * Math.cos(g) +
+    0.070257 * Math.sin(g) -
+    0.006758 * Math.cos(2 * g) +
+    0.000907 * Math.sin(2 * g) -
+    0.002697 * Math.cos(3 * g) +
+    0.00148 * Math.sin(3 * g);
+  // Hour angle (degrees) of the sun's upper edge at the horizon, refraction included
+  const cosHa =
+    Math.cos(90.833 * RAD) / (Math.cos(lat * RAD) * Math.cos(decl)) -
+    Math.tan(lat * RAD) * Math.tan(decl);
+  const ha = Math.acos(Math.max(-1, Math.min(1, cosHa))) / RAD;
+
+  // UTC minutes to local hours, with this date's offset (handles DST)
+  const offsetMinutes = -new Date(day.getTime() + 12 * 3600000).getTimezoneOffset();
+  const toLocalHour = (utcMinutes: number) => normalizeHour((utcMinutes + offsetMinutes) / 60);
 
   return {
-    sunrise: normalizeHour(sunrise),
-    sunset: normalizeHour(sunset),
+    sunrise: toLocalHour(720 - 4 * (lon + ha) - eqTime),
+    sunset: toLocalHour(720 - 4 * (lon - ha) - eqTime),
   };
 }
 
@@ -61,7 +87,12 @@ export const useAutoThemeStore = defineStore('autoTheme', () => {
     return manualOverride.value || currentThemeLevel.value;
   });
 
+  // Today's date, so sun times move on each day (the page stays open for days
+  // on a nightstand). Refreshed by updateTheme, which runs every minute.
+  const today = ref(new Date().toDateString());
+
   const sunTimes = computed(() => {
+    void today.value;
     const location = locationStore.currentLocation;
     if (!location?.coordinates) {
       // Default times if no location available
@@ -207,6 +238,9 @@ export const useAutoThemeStore = defineStore('autoTheme', () => {
    */
   const updateTheme = (force = false) => {
     if (!isAutoThemeEnabled.value) return;
+
+    const dateKey = new Date().toDateString();
+    if (dateKey !== today.value) today.value = dateKey;
 
     if (
       manualOverride.value &&
