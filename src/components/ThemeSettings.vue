@@ -4,7 +4,7 @@ import { Sun, Moon, Wand2 } from 'lucide-vue-next';
 import { useAutoThemeStore, type ThemeLevel } from '../stores/autoTheme';
 import { useDarkModeStore } from '../stores/darkMode';
 import { useRedHueStore } from '../stores/redHue';
-import { useAppFontStore } from '../stores/appFont';
+import { useAppFontStore, TEXT_SCALES } from '../stores/appFont';
 import { fontSelectOptions, type FontId } from '../assets/fonts';
 import UiToggle from './ui/UiToggle.vue';
 import UiButton from './ui/UiButton.vue';
@@ -15,6 +15,10 @@ const autoThemeStore = useAutoThemeStore();
 const darkModeStore = useDarkModeStore();
 const redHueStore = useRedHueStore();
 const appFontStore = useAppFontStore();
+const textScaleOptions = TEXT_SCALES.map(scale => ({
+  label: scale === 1 ? '100% (default)' : `${Math.round(scale * 100)}%`,
+  value: scale,
+}));
 
 const isDarkMode = computed({
   get: () => darkModeStore.isDarkMode,
@@ -103,6 +107,13 @@ const saveDayHours = () =>
       :model-value="appFontStore.fontId"
       :options="fontSelectOptions"
       @change="v => appFontStore.setFont(v as FontId)"
+    />
+    <UiSelect
+      id="app-text-size"
+      label="Text size"
+      :model-value="appFontStore.textScale"
+      :options="textScaleOptions"
+      @change="v => appFontStore.setTextScale(Number(v))"
     />
     <UiToggle v-model="isDarkMode" label="Dark mode" :icon-off="Sun" :icon-on="Moon" />
     <UiToggle v-model="isRedHue" label="Red shift" description="Filter blue light at night" />
