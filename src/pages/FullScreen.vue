@@ -7,7 +7,7 @@ import {
   Sun,
   Lock,
   LockOpen,
-  SunMoon,
+  Palette,
   Settings2,
   Maximize,
   Minimize,
@@ -280,7 +280,7 @@ onUnmounted(() => {
           :aria-expanded="themePopover.isOpen.value"
           @click="togglePopover(themePopover, layoutPopover, $event)"
         >
-          <SunMoon class="h-4 w-4" />
+          <Palette class="h-4 w-4" />
         </button>
         <button
           class="rounded-lg p-1.5 hover:bg-white/15"

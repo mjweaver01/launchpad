@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { ref, watch, nextTick } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
-import { Rocket, RefreshCw, SunMoon, House, Fullscreen } from 'lucide-vue-next';
+import { Rocket, RefreshCw, Palette, House, Fullscreen } from 'lucide-vue-next';
 import { useWeatherStore, useNewsStore, useCalendarStore } from '../stores';
 import { usePopover } from '../composables/usePopover';
 import IconButton from './ui/IconButton.vue';
@@ -88,7 +88,7 @@ watch(
           </router-link>
           <IconButton
             ref="themeButton"
-            :icon="SunMoon"
+            :icon="Palette"
             label="Theme"
             :aria-expanded="themePopover.isOpen.value"
             @click="themePopover.toggle"

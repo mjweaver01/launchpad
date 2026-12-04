@@ -32,6 +32,7 @@ import UiButton from '../ui/UiButton.vue';
 import Popover from '../ui/Popover.vue';
 import { usePopover } from '../../composables/usePopover';
 import UiSelect from '../ui/UiSelect.vue';
+import UiToggle from '../ui/UiToggle.vue';
 import Spinner from '../ui/Spinner.vue';
 import ErrorState from '../ui/ErrorState.vue';
 
@@ -43,6 +44,12 @@ const darkModeStore = useDarkModeStore();
 const widgetSettingsStore = useWidgetSettingsStore();
 const layout = ref<WeatherLayout>(widgetSettingsStore.getWeatherSettings(props.widgetId).layout);
 const compactScale = ref(widgetSettingsStore.getWeatherSettings(props.widgetId).compactScale);
+const showLocation = ref(widgetSettingsStore.getWeatherSettings(props.widgetId).showLocation);
+
+const setShowLocation = (value: boolean) => {
+  showLocation.value = value;
+  widgetSettingsStore.setWeatherSettings(props.widgetId, { showLocation: value });
+};
 
 const onCompactScale = (event: Event) => {
   compactScale.value = Number((event.target as HTMLInputElement).value);
@@ -176,8 +183,9 @@ const loadCachedMapImage = async (lat: number, lon: number, theme: MapTheme) => 
 };
 
 const handleMapError = (event: Event) => {
+  // Hide the map's box too: it keeps a minimum height of its own.
   const img = event.target as HTMLImageElement;
-  img.style.display = 'none';
+  (img.parentElement ?? img).style.display = 'none';
 };
 
 watch(
@@ -198,6 +206,7 @@ onMounted(() => {
   const weatherSettings = widgetSettingsStore.getWeatherSettings(props.widgetId);
   layout.value = weatherSettings.layout;
   compactScale.value = weatherSettings.compactScale;
+  showLocation.value = weatherSettings.showLocation;
   weatherStore.initializeFromStorage();
   if (!weatherStore.weatherCache?.data) loadWeather();
 });
@@ -245,149 +254,160 @@ onMounted(() => {
       :style="{ '--wx-scale': compactScale / 100 }"
       :aria-label="`${celsiusToFahrenheit(weatherData.temperature)} degrees, ${weatherData.description}`"
     >
-      <component
-        :is="getWeatherIcon(weatherData.icon)"
-        class="weather-compact-icon"
-        :class="getIconTone(weatherData.icon)"
-        stroke-width="1.75"
-      />
-      <div class="weather-compact-temp">{{ celsiusToFahrenheit(weatherData.temperature) }}°</div>
-    </div>
-
-    <div v-else-if="weatherData && layout === 'summary'" class="weather-content">
-      <div class="weather-description">{{ weatherData.description }}</div>
-      <div class="weather-hero">
-        <div class="weather-hero-text">
-          <span class="weather-temp">{{ celsiusToFahrenheit(weatherData.temperature) }}°</span>
-          <div class="weather-feels">
-            Feels like {{ celsiusToFahrenheit(weatherData.feelsLike) }}°
-          </div>
-        </div>
+      <div class="weather-compact-inner">
         <component
           :is="getWeatherIcon(weatherData.icon)"
-          class="weather-icon"
+          class="weather-compact-icon"
           :class="getIconTone(weatherData.icon)"
-          stroke-width="1.5"
+          stroke-width="1.75"
         />
-      </div>
-      <div
-        v-if="weatherData.hourlyForecast && weatherData.hourlyForecast.length > 0"
-        class="weather-summary-hours"
-      >
-        <div
-          v-for="(hour, index) in weatherData.hourlyForecast.slice(0, 5)"
-          :key="index"
-          class="weather-summary-hour"
-        >
-          <div class="text-xs text-fg-muted tabular-nums">{{ formatHourTime(hour.time) }}</div>
-          <component
-            :is="getWeatherIcon(hour.icon)"
-            class="h-6 w-6 mx-auto my-1"
-            :class="getIconTone(hour.icon)"
-            stroke-width="1.75"
-          />
-          <div class="text-sm font-semibold text-fg tabular-nums">
-            {{ celsiusToFahrenheit(hour.temperature) }}°
-          </div>
-        </div>
+        <div class="weather-compact-temp">{{ celsiusToFahrenheit(weatherData.temperature) }}°</div>
       </div>
     </div>
 
-    <div v-else-if="weatherData" class="weather-content">
-      <div class="weather-description">
-        {{ weatherData.description }}
-      </div>
-      <div class="weather-hero">
-        <div class="weather-hero-text">
-          <div class="weather-temp-row">
+    <div v-else-if="weatherData && layout === 'summary'" class="weather-fit weather-fit-summary">
+      <div class="weather-content">
+        <div class="weather-description">{{ weatherData.description }}</div>
+        <div class="weather-hero">
+          <div class="weather-hero-text">
             <span class="weather-temp">{{ celsiusToFahrenheit(weatherData.temperature) }}°</span>
-            <span class="weather-temp-c">{{ weatherData.temperature }}°C</span>
+            <div class="weather-feels">
+              Feels like {{ celsiusToFahrenheit(weatherData.feelsLike) }}°
+            </div>
           </div>
-          <div class="weather-feels">
-            Feels like {{ celsiusToFahrenheit(weatherData.feelsLike) }}°
-          </div>
+          <component
+            :is="getWeatherIcon(weatherData.icon)"
+            class="weather-icon"
+            :class="getIconTone(weatherData.icon)"
+            stroke-width="1.5"
+          />
         </div>
-        <component
-          :is="getWeatherIcon(weatherData.icon)"
-          class="weather-icon text-brand-600"
-          stroke-width="1.25"
-        />
-      </div>
-
-      <div class="weather-stats">
-        <div class="weather-stat rounded-xl border border-border bg-surface-2">
-          <div class="weather-stat-head">
-            <Droplets class="weather-stat-icon text-fg-muted" />
-            <span class="weather-stat-label text-fg-muted">Humidity</span>
-          </div>
-          <span class="weather-stat-value font-semibold text-fg tabular-nums">
-            {{ weatherData.humidity }}%
-          </span>
-        </div>
-        <div class="weather-stat rounded-xl border border-border bg-surface-2">
-          <div class="weather-stat-head">
-            <Wind class="weather-stat-icon text-fg-muted" />
-            <span class="weather-stat-label text-fg-muted">Wind</span>
-          </div>
-          <span class="weather-stat-value font-semibold text-fg tabular-nums">
-            {{ weatherData.windSpeed }}<span class="weather-stat-unit font-normal"> m/s</span>
-          </span>
-        </div>
-      </div>
-
-      <div
-        v-if="weatherData.hourlyForecast && weatherData.hourlyForecast.length > 0"
-        class="mt-4 -mx-6 px-6 overflow-x-auto"
-      >
-        <div class="flex gap-2 pb-1" style="min-width: max-content">
+        <div
+          v-if="weatherData.hourlyForecast && weatherData.hourlyForecast.length > 0"
+          class="weather-summary-hours"
+        >
           <div
-            v-for="(hour, index) in weatherData.hourlyForecast.slice(0, 12)"
+            v-for="(hour, index) in weatherData.hourlyForecast.slice(0, 5)"
             :key="index"
-            class="shrink-0 rounded-lg border border-border bg-surface p-2 text-center w-18"
+            class="weather-summary-hour"
           >
-            <div class="text-xs text-fg-muted mb-1 tabular-nums">
+            <div class="weather-hour-time text-fg-muted tabular-nums">
               {{ formatHourTime(hour.time) }}
             </div>
             <component
               :is="getWeatherIcon(hour.icon)"
-              class="h-6 w-6 mx-auto text-fg-muted"
-              stroke-width="1.5"
+              class="weather-hour-icon"
+              :class="getIconTone(hour.icon)"
+              stroke-width="1.75"
             />
-            <div class="text-base font-semibold text-fg mt-1 tabular-nums">
+            <div class="weather-summary-hour-temp font-semibold text-fg tabular-nums">
               {{ celsiusToFahrenheit(hour.temperature) }}°
             </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div
+      v-else-if="weatherData"
+      class="weather-fit weather-fit-full"
+      :class="{ 'weather-no-location': !showLocation }"
+    >
+      <div class="weather-content">
+        <div class="weather-description">
+          {{ weatherData.description }}
+        </div>
+        <div class="weather-hero">
+          <div class="weather-hero-text">
+            <div class="weather-temp-row">
+              <span class="weather-temp">{{ celsiusToFahrenheit(weatherData.temperature) }}°</span>
+              <span class="weather-temp-c">{{ weatherData.temperature }}°C</span>
+            </div>
+            <div class="weather-feels">
+              Feels like {{ celsiusToFahrenheit(weatherData.feelsLike) }}°
+            </div>
+          </div>
+          <component
+            :is="getWeatherIcon(weatherData.icon)"
+            class="weather-icon text-brand-600"
+            stroke-width="1.25"
+          />
+        </div>
+
+        <div class="weather-stats">
+          <div class="weather-stat border border-border bg-surface-2">
+            <div class="weather-stat-head">
+              <Droplets class="weather-stat-icon text-fg-muted" />
+              <span class="weather-stat-label text-fg-muted">Humidity</span>
+            </div>
+            <span class="weather-stat-value font-semibold text-fg tabular-nums">
+              {{ weatherData.humidity }}%
+            </span>
+          </div>
+          <div class="weather-stat border border-border bg-surface-2">
+            <div class="weather-stat-head">
+              <Wind class="weather-stat-icon text-fg-muted" />
+              <span class="weather-stat-label text-fg-muted">Wind</span>
+            </div>
+            <span class="weather-stat-value font-semibold text-fg tabular-nums">
+              {{ weatherData.windSpeed }}<span class="weather-stat-unit font-normal"> m/s</span>
+            </span>
+          </div>
+        </div>
+
+        <div
+          v-if="weatherData.hourlyForecast && weatherData.hourlyForecast.length > 0"
+          class="weather-hourly -mx-6 px-6 overflow-x-auto"
+        >
+          <div class="weather-hourly-row" style="min-width: max-content">
             <div
-              v-if="hour.precipitationProbability > 0"
-              class="text-xs text-brand-600 dark:text-brand-400 mt-0.5 tabular-nums"
+              v-for="(hour, index) in weatherData.hourlyForecast.slice(0, 12)"
+              :key="index"
+              class="weather-hourly-tile border border-border bg-surface"
             >
-              {{ hour.precipitationProbability }}%
+              <div class="weather-hour-time text-fg-muted tabular-nums">
+                {{ formatHourTime(hour.time) }}
+              </div>
+              <component
+                :is="getWeatherIcon(hour.icon)"
+                class="weather-hour-icon text-fg-muted"
+                stroke-width="1.5"
+              />
+              <div class="weather-hourly-temp font-semibold text-fg tabular-nums">
+                {{ celsiusToFahrenheit(hour.temperature) }}°
+              </div>
+              <div
+                v-if="hour.precipitationProbability > 0"
+                class="weather-hourly-precip text-brand-600 dark:text-brand-400 tabular-nums"
+              >
+                {{ hour.precipitationProbability }}%
+              </div>
             </div>
           </div>
         </div>
-      </div>
 
-      <div
-        v-if="locationStore.formattedLocation"
-        class="mt-4 flex items-center gap-2 rounded-xl border border-border bg-surface-2 p-3"
-      >
-        <MapPin class="h-4 w-4 text-fg-muted shrink-0" />
-        <div class="min-w-0">
-          <div class="text-base font-medium text-fg truncate">
-            {{ locationStore.formattedLocation }}
-          </div>
-          <div class="text-sm text-fg-subtle tabular-nums">
-            {{ coordinates?.lat.toFixed(4) }}, {{ coordinates?.lon.toFixed(4) }}
+        <div
+          v-if="showLocation && locationStore.formattedLocation"
+          class="weather-location border border-border bg-surface-2"
+        >
+          <MapPin class="weather-location-icon text-fg-muted" />
+          <div class="min-w-0">
+            <div class="weather-location-name font-medium text-fg truncate">
+              {{ locationStore.formattedLocation }}
+            </div>
+            <div class="weather-location-coords text-fg-subtle tabular-nums">
+              {{ coordinates?.lat.toFixed(4) }}, {{ coordinates?.lon.toFixed(4) }}
+            </div>
           </div>
         </div>
-      </div>
 
-      <div v-if="coordinates && cachedMapImage" class="mt-4">
-        <img
-          :src="cachedMapImage"
-          :alt="`Map of ${locationStore.formattedLocation || weatherData.location}`"
-          class="w-full h-auto object-cover border-y border-border"
-          @error="handleMapError"
-        />
+        <div v-if="coordinates && cachedMapImage" class="weather-map border-y border-border">
+          <img
+            :src="cachedMapImage"
+            :alt="`Map of ${locationStore.formattedLocation || weatherData.location}`"
+            @error="handleMapError"
+          />
+        </div>
       </div>
     </div>
 
@@ -421,6 +441,12 @@ onMounted(() => {
             @input="onCompactScale"
           />
         </div>
+        <UiToggle
+          v-if="layout === 'full'"
+          label="Location"
+          :model-value="showLocation"
+          @update:model-value="setShowLocation"
+        />
         <WidgetPaddingSetting :widget-id="widgetId" />
         <UiButton variant="secondary" size="sm" :leading-icon="Copy" @click="duplicate">
           Duplicate
@@ -431,33 +457,69 @@ onMounted(() => {
 </template>
 
 <style scoped>
-/* Compact: icon and temperature tile. Sized from the card width (cqi) and capped by
-   viewport height so it also fits a landscape phone in full screen. */
+/* Compact: icon and temperature tile. Like the clock, it fills the card body:
+   a size container, so the icon and temperature scale from the card's width
+   and height (cqw/cqh), whichever runs out first. It used to be capped by the
+   viewport height, so past a certain width a wide card stopped growing.
+   At 100% the stack is at most 85cqh tall (55 icon + 3 gap + 27 text); the
+   size setting scales that, and the last term in each min() stops a large
+   setting from spilling out of the card (62 + 3 + 30 = 95cqh).
+   On the phone dashboard cards have no set height, where a size container
+   would collapse, hence the min-height there (as for the clock). */
 .weather-compact {
-  container-type: inline-size;
+  container-type: size;
+  flex: 1 1 auto;
   width: 100%;
+  min-height: 18rem;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.weather-compact-inner {
   display: flex;
   flex-direction: column;
   align-items: center;
-  justify-content: center;
-  gap: min(4cqi, 3dvh);
-  padding: 0.5rem 0;
+  gap: min(4cqw, 3cqh);
+}
+@media (min-width: 768px) {
+  .weather-compact {
+    min-height: 2rem;
+  }
 }
 
 .weather-compact-icon {
-  width: calc(min(55cqi, 42dvh) * var(--wx-scale, 1));
-  height: calc(min(55cqi, 42dvh) * var(--wx-scale, 1));
+  flex-shrink: 0;
+  width: min(55cqw * var(--wx-scale, 1), 55cqh * var(--wx-scale, 1), 62cqh);
+  height: min(55cqw * var(--wx-scale, 1), 55cqh * var(--wx-scale, 1), 62cqh);
 }
 
 .weather-compact-temp {
   font-family: var(--font-sans);
   font-weight: 800;
-  font-size: calc(min(26cqi, 20dvh) * var(--wx-scale, 1));
+  font-size: min(26cqw * var(--wx-scale, 1), 27cqh * var(--wx-scale, 1), 30cqh);
   line-height: 1;
   color: var(--color-fg);
   font-variant-numeric: tabular-nums;
   /* Optically center: the degree sign adds width on the right only. */
   padding-left: 0.25em;
+}
+
+/* Wide card (e.g. full screen beside a narrow clock): put the icon beside the
+   temperature, so the tile keeps growing with the width instead of stopping at
+   what fits stacked in the height. Width budget at 100%: 40 icon + 4 gap +
+   about 2.3em of text (24cqw) = 99cqw for a two-digit temperature. */
+@container (min-aspect-ratio: 5 / 4) {
+  .weather-compact-inner {
+    flex-direction: row;
+  }
+  .weather-compact-icon {
+    width: min(40cqw * var(--wx-scale, 1), 80cqh * var(--wx-scale, 1), 90cqh);
+    height: min(40cqw * var(--wx-scale, 1), 80cqh * var(--wx-scale, 1), 90cqh);
+  }
+  .weather-compact-temp {
+    font-size: min(24cqw * var(--wx-scale, 1), 55cqh * var(--wx-scale, 1), 62cqh);
+    padding-left: 0;
+  }
 }
 
 /* Icon color tones. Lucide icons draw with stroke=currentColor and fill=none;
@@ -488,40 +550,112 @@ onMounted(() => {
   color: #facc15;
 }
 
+/* Summary and full layouts. Like the clock, they scale with the card: every
+   size below is in em of one base size, the font size of .weather-content,
+   which grows with the card's width and height, whichever runs out first.
+   They used to be capped at fixed sizes, so a wide full screen card only made
+   the map bigger.
+   - Width: 3cqw lays the content out about 33em wide.
+   - Height: 100cqh / --wx-rows. The rows are more than the layout needs, so
+     height is left over for the hero (see below), which matters most.
+   - Floor: never below 1rem (the dashboard size); a card too small for that
+     scrolls, as before.
+   On the phone dashboard cards have no set height, where a size container
+   would collapse, so below 768px it stays at 1rem (the clock uses the same
+   breakpoint). */
+.weather-fit {
+  container-type: inline-size;
+}
+@media (min-width: 768px) {
+  .weather-fit {
+    container-type: size;
+    height: 100%;
+  }
+  /* --wx-rest: height in em of everything but the hero (map at its minimum),
+     measured. --wx-rows: the base size's height budget; the layout needs about
+     rest + 8.2, and the difference is the hero's room to grow. */
+  .weather-fit-full {
+    --wx-rows: 45;
+    --wx-rest: 27;
+  }
+  /* Without the location box (about 4.5em) the hero gets that room too. */
+  .weather-fit-full.weather-no-location {
+    --wx-rest: 22.5;
+  }
+  .weather-fit-summary {
+    --wx-rows: 24;
+    --wx-rest: 9;
+  }
+  /* The main temperature and icon take whatever height the rest leaves, so
+     on a big card they grow well past the base size. The hero is about 8.2
+     units tall (the icon is 8). Their width is capped by the cqw limits on
+     .weather-temp and .weather-icon; never smaller than the floor above. */
+  .weather-fit .weather-hero {
+    --wx-hero: max(1em, min(4cqw, 1.3333rem), (100cqh - var(--wx-rest) * 1em) / 8.2);
+  }
+}
+
+.weather-content {
+  font-size: max(1rem, min(3cqw, 100cqh / var(--wx-rows, 1000)));
+  display: flex;
+  flex-direction: column;
+  min-height: 100%;
+}
+
+/* Summary is short; center it when the card has room to spare. */
+.weather-fit-summary .weather-content {
+  justify-content: center;
+}
+
 .weather-summary-hours {
   display: grid;
   grid-template-columns: repeat(5, minmax(0, 1fr));
-  gap: 0.375rem;
-  margin-top: 1rem;
+  gap: 0.375em;
+  margin-top: 1em;
   text-align: center;
 }
 
 .weather-summary-hour {
-  border-radius: 0.5rem;
+  border-radius: 0.5em;
   border: 1px solid var(--color-border);
-  padding: 0.5rem 0.25rem;
+  padding: 0.5em 0.25em;
 }
 
-/* Make the weather body a query container so the hero/stats scale with
-   the actual card width rather than viewport-based breakpoints. */
-.weather-content {
-  container-type: inline-size;
+.weather-summary-hour-temp {
+  font-size: 0.875em;
+}
+
+.weather-hour-time {
+  font-size: 0.75em;
+  line-height: 1.35;
+}
+
+.weather-hour-icon {
+  display: block;
+  width: 1.5em;
+  height: 1.5em;
+  margin: 0.25em auto;
 }
 
 .weather-description {
-  font-size: clamp(0.8rem, 3cqi, 1.05rem);
+  font-size: 0.8em;
   letter-spacing: 0.06em;
   text-transform: uppercase;
   color: var(--color-fg-muted);
-  margin-bottom: 0.65rem;
+  margin-bottom: 0.8em;
   line-height: 1.2;
 }
 
+/* --wx-hero: the unit for the main temperature and icon only ("feels like"
+   and the °C reading stay at the base size). It is substituted where used, so
+   its em is the base size there. Floor: the sizes before scaling (temperature
+   up to 8rem at 24cqw). */
 .weather-hero {
+  --wx-hero: max(1em, min(4cqw, 1.3333rem));
   display: flex;
-  align-items: center;
+  align-items: flex-start;
   justify-content: space-between;
-  gap: 0.75rem;
+  gap: 0.75em;
   min-width: 0;
 }
 
@@ -530,40 +664,44 @@ onMounted(() => {
   flex-direction: column;
   min-width: 0;
   flex: 1 1 auto;
-  gap: 0.85rem;
+  gap: 0.85em;
 }
 
+/* °C sits under the main temperature, so it doesn't compete with it for width. */
 .weather-temp-row {
   display: flex;
-  align-items: baseline;
-  gap: 0.4em;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.5em;
   min-width: 0;
 }
 
+/* min() with cqw keeps the hero inside very narrow cards when the 1rem floor
+   holds the base size up. */
 .weather-temp {
   font-weight: 700;
   color: var(--color-fg);
   font-variant-numeric: tabular-nums;
   letter-spacing: -0.03em;
   line-height: 0.9;
-  font-size: clamp(3.25rem, 24cqi, 8rem);
+  font-size: min(6 * var(--wx-hero), 24cqw);
 }
 
 .weather-temp-c {
   color: var(--color-fg-subtle);
   white-space: nowrap;
   font-variant-numeric: tabular-nums;
-  font-size: clamp(0.75rem, 3cqi, 1.05rem);
+  font-size: 0.75em;
 }
 
 .weather-icon {
   flex-shrink: 0;
-  width: clamp(5rem, 32cqi, 10rem);
-  height: clamp(5rem, 32cqi, 10rem);
+  width: min(8 * var(--wx-hero), 32cqw);
+  height: min(8 * var(--wx-hero), 32cqw);
 }
 
 .weather-feels {
-  font-size: clamp(0.8rem, 3.2cqi, 1.05rem);
+  font-size: 0.8em;
   color: var(--color-fg-muted);
   line-height: 1.2;
 }
@@ -571,8 +709,8 @@ onMounted(() => {
 .weather-stats {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 0.5rem;
-  margin-top: 1rem;
+  gap: 0.5em;
+  margin-top: 1em;
 }
 
 /* Very narrow cards: give each stat the full row so labels never truncate. */
@@ -588,19 +726,20 @@ onMounted(() => {
   min-width: 0;
   display: flex;
   flex-direction: column;
-  gap: 0.2rem;
-  padding: 0.6rem 0.85rem 0.65rem;
+  gap: 0.2em;
+  padding: 0.6em 0.85em 0.65em;
+  border-radius: 0.75em;
 }
 
 .weather-stat-head {
   display: flex;
   align-items: center;
-  gap: 0.375rem;
+  gap: 0.375em;
   min-width: 0;
 }
 
 .weather-stat-label {
-  font-size: 0.6875rem;
+  font-size: 0.6875em;
   font-weight: 500;
   letter-spacing: 0.06em;
   text-transform: uppercase;
@@ -611,13 +750,13 @@ onMounted(() => {
 }
 
 .weather-stat-icon {
-  width: 0.875rem;
-  height: 0.875rem;
+  width: 0.875em;
+  height: 0.875em;
   flex-shrink: 0;
 }
 
 .weather-stat-value {
-  font-size: clamp(1.15rem, 5cqi, 1.6rem);
+  font-size: 1.25em;
   line-height: 1.1;
   letter-spacing: -0.02em;
   white-space: nowrap;
@@ -627,5 +766,76 @@ onMounted(() => {
 
 .weather-stat-unit {
   font-size: 0.7em;
+}
+
+.weather-hourly {
+  margin-top: 1em;
+}
+
+.weather-hourly-row {
+  display: flex;
+  gap: 0.5em;
+  padding-bottom: 0.25em;
+}
+
+.weather-hourly-tile {
+  flex-shrink: 0;
+  width: 4.5em;
+  padding: 0.5em;
+  border-radius: 0.5em;
+  text-align: center;
+}
+
+.weather-hourly-temp {
+  font-size: 1em;
+  line-height: 1.5;
+}
+
+.weather-hourly-precip {
+  font-size: 0.75em;
+  line-height: 1.35;
+}
+
+.weather-location {
+  margin-top: 1em;
+  display: flex;
+  align-items: center;
+  gap: 0.5em;
+  padding: 0.75em;
+  border-radius: 0.75em;
+}
+
+.weather-location-icon {
+  width: 1em;
+  height: 1em;
+  flex-shrink: 0;
+}
+
+.weather-location-name {
+  font-size: 1em;
+  line-height: 1.5;
+}
+
+.weather-location-coords {
+  font-size: 0.875em;
+  line-height: 1.4;
+}
+
+/* The map fills whatever height is left instead of growing with the width
+   (which pushed everything else off a wide card). It keeps a minimum: its
+   natural 400x150 shape, or 6em, whichever is smaller. */
+.weather-map {
+  position: relative;
+  margin-top: 1em;
+  flex: 1 1 auto;
+  min-height: min(37.5cqw, 6em);
+}
+
+.weather-map img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
 }
 </style>

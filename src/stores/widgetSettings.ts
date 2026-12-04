@@ -27,6 +27,8 @@ export interface WeatherWidgetSettings {
   layout: WeatherLayout;
   /** Compact layout: icon and temperature size, percent of the default. */
   compactScale: number;
+  /** Full layout: show the location (place name and coordinates). */
+  showLocation: boolean;
 }
 
 export interface WidgetSettingsEntry {
@@ -49,7 +51,11 @@ const defaultTimeSettings = (): TimeWidgetSettings => ({
   font: 'mono',
 });
 
-const defaultWeatherSettings = (): WeatherWidgetSettings => ({ layout: 'full', compactScale: 100 });
+const defaultWeatherSettings = (): WeatherWidgetSettings => ({
+  layout: 'full',
+  compactScale: 100,
+  showLocation: true,
+});
 
 /**
  * Deep copy of settings data. structuredClone can't copy Vue's reactive
