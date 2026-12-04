@@ -335,8 +335,9 @@ onMounted(() => {
           </div>
           <component
             :is="getWeatherIcon(weatherData.icon)"
-            class="weather-icon text-brand-600"
-            stroke-width="1.25"
+            class="weather-icon"
+            :class="getIconTone(weatherData.icon)"
+            stroke-width="1.5"
           />
         </div>
 
@@ -376,8 +377,9 @@ onMounted(() => {
               </div>
               <component
                 :is="getWeatherIcon(hour.icon)"
-                class="weather-hour-icon text-fg-muted"
-                stroke-width="1.5"
+                class="weather-hour-icon"
+                :class="getIconTone(hour.icon)"
+                stroke-width="1.75"
               />
               <div class="weather-hourly-temp font-semibold text-fg tabular-nums">
                 {{ celsiusToFahrenheit(hour.temperature) }}°
@@ -699,15 +701,17 @@ onMounted(() => {
   min-width: 0;
 }
 
-/* min() with cqw keeps the hero inside very narrow cards when the 1rem floor
-   holds the base size up. */
+/* The cqw caps let the temperature and icon fill about 90% of the row's
+   width: "55°" is about 1.65em wide, so 1.65 x 32 + 36 = 89cqw, plus the gap.
+   A wider reading (three digits or a minus sign) shrinks the icon instead of
+   overflowing. */
 .weather-temp {
   font-weight: 700;
   color: var(--color-fg);
   font-variant-numeric: tabular-nums;
   letter-spacing: -0.03em;
   line-height: 0.9;
-  font-size: min(6 * var(--wx-hero), 24cqw);
+  font-size: min(6 * var(--wx-hero), 32cqw);
 }
 
 .weather-temp-c {
@@ -718,9 +722,10 @@ onMounted(() => {
 }
 
 .weather-icon {
-  flex-shrink: 0;
-  width: min(8 * var(--wx-hero), 32cqw);
-  height: min(8 * var(--wx-hero), 32cqw);
+  flex-shrink: 1;
+  min-width: 0;
+  width: min(8 * var(--wx-hero), 36cqw);
+  height: min(8 * var(--wx-hero), 36cqw);
 }
 
 .weather-feels {
