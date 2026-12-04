@@ -229,6 +229,22 @@ export const useWidgetStore = defineStore('widgets', () => {
     saveWidgets();
   };
 
+  /** Copies made with Duplicate can be removed; built-in widgets can only be
+   * hidden (loadWidgets adds any missing built-in widget back). */
+  const isRemovable = (widgetId: string) => !defaultWidgetIds.has(widgetId);
+
+  const removeWidget = (widgetId: string) => {
+    if (!isRemovable(widgetId)) return;
+    const index = widgets.value.findIndex(w => w.id === widgetId);
+    if (index === -1) return;
+    widgets.value.splice(index, 1);
+    [...visibleWidgets.value, ...hiddenWidgets.value].forEach((widget, order) => {
+      widget.order = order;
+    });
+    useWidgetSettingsStore().removeWidgetSettings(widgetId);
+    saveWidgets();
+  };
+
   const toggleWidgetVisibility = (widgetId: string) => {
     const widget = widgets.value.find(w => w.id === widgetId);
     if (widget) {
@@ -330,6 +346,8 @@ export const useWidgetStore = defineStore('widgets', () => {
     setDragOverIndex,
     reorderWidgets,
     duplicateWidget,
+    isRemovable,
+    removeWidget,
     resizeWidget,
     resetWidgetSize,
     setWidgetPadding,

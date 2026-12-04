@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { ref, computed } from 'vue';
-import { LayoutGrid, Eye, EyeOff, GripVertical, RotateCcw, Layers } from 'lucide-vue-next';
+import { LayoutGrid, Eye, EyeOff, GripVertical, RotateCcw, Layers, Trash2 } from 'lucide-vue-next';
 import { useWidgetStore, getWidgetSize } from '../stores/widgets';
 import DraggableWidget from '../components/widgets/DraggableWidget.vue';
 import WidgetView from '../components/widgets/WidgetView.vue';
@@ -85,14 +85,25 @@ const sizeStyle = (widget: (typeof widgetStore.widgets)[number]) => {
                   {{ widget.name }}
                 </span>
               </div>
-              <button
-                class="ui-icon-btn shrink-0"
-                :aria-label="`${widget.visible ? 'Hide' : 'Show'} ${widget.name}`"
-                :data-tooltip="widget.visible ? 'Hide' : 'Show'"
-                @click="widgetStore.toggleWidgetVisibility(widget.id)"
-              >
-                <component :is="widget.visible ? Eye : EyeOff" />
-              </button>
+              <div class="flex items-center shrink-0">
+                <button
+                  class="ui-icon-btn"
+                  :aria-label="`${widget.visible ? 'Hide' : 'Show'} ${widget.name}`"
+                  :data-tooltip="widget.visible ? 'Hide' : 'Show'"
+                  @click="widgetStore.toggleWidgetVisibility(widget.id)"
+                >
+                  <component :is="widget.visible ? Eye : EyeOff" />
+                </button>
+                <button
+                  v-if="widgetStore.isRemovable(widget.id)"
+                  class="ui-icon-btn"
+                  :aria-label="`Remove ${widget.name}`"
+                  data-tooltip="Remove"
+                  @click="widgetStore.removeWidget(widget.id)"
+                >
+                  <Trash2 />
+                </button>
+              </div>
             </div>
           </DraggableWidget>
         </div>

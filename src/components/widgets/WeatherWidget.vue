@@ -16,7 +16,7 @@ import {
   Cloud,
 } from 'lucide-vue-next';
 import type { Component } from 'vue';
-import { Settings2, Copy } from 'lucide-vue-next';
+import { Settings2, Copy, Trash2 } from 'lucide-vue-next';
 import {
   useWeatherStore,
   useLocationStore,
@@ -68,6 +68,11 @@ const widgetStore = useWidgetStore();
 const duplicate = () => {
   widgetStore.duplicateWidget(props.widgetId);
   settingsPopover.close();
+};
+
+const remove = () => {
+  settingsPopover.close();
+  widgetStore.removeWidget(props.widgetId);
 };
 
 const setLayout = (value: WeatherLayout) => {
@@ -448,9 +453,20 @@ onMounted(() => {
           @update:model-value="setShowLocation"
         />
         <WidgetPaddingSetting :widget-id="widgetId" />
-        <UiButton variant="secondary" size="sm" :leading-icon="Copy" @click="duplicate">
-          Duplicate
-        </UiButton>
+        <div class="flex gap-2">
+          <UiButton variant="secondary" size="sm" :leading-icon="Copy" @click="duplicate">
+            Duplicate
+          </UiButton>
+          <UiButton
+            v-if="widgetStore.isRemovable(widgetId)"
+            variant="danger"
+            size="sm"
+            :leading-icon="Trash2"
+            @click="remove"
+          >
+            Remove
+          </UiButton>
+        </div>
       </div>
     </Popover>
   </WidgetCard>

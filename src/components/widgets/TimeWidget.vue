@@ -1,6 +1,14 @@
 <script setup lang="ts">
 import { ref, onMounted, onUnmounted, computed, watch, nextTick } from 'vue';
-import { Clock, Watch, SquareSplitVertical, MapPin, Settings2, Copy } from 'lucide-vue-next';
+import {
+  Clock,
+  Watch,
+  SquareSplitVertical,
+  MapPin,
+  Settings2,
+  Copy,
+  Trash2,
+} from 'lucide-vue-next';
 import {
   useAppFontStore,
   useLocationStore,
@@ -58,6 +66,11 @@ const widgetStore = useWidgetStore();
 const duplicate = () => {
   widgetStore.duplicateWidget(props.widgetId);
   settingsPopover.close();
+};
+
+const remove = () => {
+  settingsPopover.close();
+  widgetStore.removeWidget(props.widgetId);
 };
 
 // Time only: big rounded digits, no seconds, AM/PM, date or location.
@@ -404,6 +417,15 @@ onUnmounted(() => {
           <UiButton variant="secondary" size="sm" @click="applyTimeOnlyPreset">Time only</UiButton>
           <UiButton variant="secondary" size="sm" :leading-icon="Copy" @click="duplicate">
             Duplicate
+          </UiButton>
+          <UiButton
+            v-if="widgetStore.isRemovable(widgetId)"
+            variant="danger"
+            size="sm"
+            :leading-icon="Trash2"
+            @click="remove"
+          >
+            Remove
           </UiButton>
         </div>
       </div>
