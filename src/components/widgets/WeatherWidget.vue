@@ -194,9 +194,10 @@ const handleMapError = (event: Event) => {
 };
 
 watch(
-  [coordinates, mapTheme],
-  ([newCoords, theme]) => {
-    if (newCoords) loadCachedMapImage(newCoords.lat, newCoords.lon, theme);
+  [coordinates, mapTheme, showLocation],
+  ([newCoords, theme, show]) => {
+    // No map request while location (and so the map) is hidden.
+    if (newCoords && show) loadCachedMapImage(newCoords.lat, newCoords.lon, theme);
   },
   { immediate: true }
 );
@@ -406,7 +407,10 @@ onMounted(() => {
           </div>
         </div>
 
-        <div v-if="coordinates && cachedMapImage" class="weather-map border-y border-border">
+        <div
+          v-if="showLocation && coordinates && cachedMapImage"
+          class="weather-map border-y border-border"
+        >
           <img
             :src="cachedMapImage"
             :alt="`Map of ${locationStore.formattedLocation || weatherData.location}`"
@@ -594,9 +598,10 @@ onMounted(() => {
     --wx-rows: 45;
     --wx-rest: 27;
   }
-  /* Without the location box (about 4.5em) the hero gets that room too. */
+  /* Without the location box (about 4.5em) and the map (its 6em minimum plus
+     1em margin), the hero gets that room too. */
   .weather-fit-full.weather-no-location {
-    --wx-rest: 22.5;
+    --wx-rest: 15.5;
   }
   .weather-fit-summary {
     --wx-rows: 24;
@@ -618,8 +623,10 @@ onMounted(() => {
   min-height: 100%;
 }
 
-/* Summary is short; center it when the card has room to spare. */
-.weather-fit-summary .weather-content {
+/* Summary, and full without location and map, are short: center them when
+   the card has room to spare (full otherwise fills it with the map). */
+.weather-fit-summary .weather-content,
+.weather-no-location .weather-content {
   justify-content: center;
 }
 

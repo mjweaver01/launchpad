@@ -27,7 +27,7 @@ export interface WeatherWidgetSettings {
   layout: WeatherLayout;
   /** Compact layout: icon and temperature size, percent of the default. */
   compactScale: number;
-  /** Full layout: show the location (place name and coordinates). */
+  /** Full layout: show the location (place name, coordinates and map). */
   showLocation: boolean;
 }
 
