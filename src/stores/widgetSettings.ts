@@ -29,6 +29,8 @@ export interface WeatherWidgetSettings {
   compactScale: number;
   /** Full layout: show the location (place name, coordinates and map). */
   showLocation: boolean;
+  /** Icons colored by condition (sun yellow, rain blue...); off: the theme color. */
+  colorIcons: boolean;
 }
 
 export interface WidgetSettingsEntry {
@@ -55,6 +57,7 @@ const defaultWeatherSettings = (): WeatherWidgetSettings => ({
   layout: 'full',
   compactScale: 100,
   showLocation: true,
+  colorIcons: true,
 });
 
 /**

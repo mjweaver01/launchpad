@@ -45,6 +45,12 @@ const widgetSettingsStore = useWidgetSettingsStore();
 const layout = ref<WeatherLayout>(widgetSettingsStore.getWeatherSettings(props.widgetId).layout);
 const compactScale = ref(widgetSettingsStore.getWeatherSettings(props.widgetId).compactScale);
 const showLocation = ref(widgetSettingsStore.getWeatherSettings(props.widgetId).showLocation);
+const colorIcons = ref(widgetSettingsStore.getWeatherSettings(props.widgetId).colorIcons);
+
+const setColorIcons = (value: boolean) => {
+  colorIcons.value = value;
+  widgetSettingsStore.setWeatherSettings(props.widgetId, { colorIcons: value });
+};
 
 const setShowLocation = (value: boolean) => {
   showLocation.value = value;
@@ -110,7 +116,9 @@ const getWeatherIcon = (icon: string): Component => ICON_MAP[icon] ?? CloudSun;
 
 // Color treatment for the compact layout icon: a filled orange sun
 // with yellow rays, pale moon, grey clouds, blue rain and so on.
+/** Icon color class: by condition, or the theme color when that is turned off. */
 const getIconTone = (icon: string): string => {
+  if (!colorIcons.value) return 'wx-theme';
   if (icon === 'clear-day') return 'wx-sun';
   if (icon === 'clear-night') return 'wx-moon';
   if (icon.startsWith('thunder')) return 'wx-storm';
@@ -213,6 +221,7 @@ onMounted(() => {
   layout.value = weatherSettings.layout;
   compactScale.value = weatherSettings.compactScale;
   showLocation.value = weatherSettings.showLocation;
+  colorIcons.value = weatherSettings.colorIcons;
   weatherStore.initializeFromStorage();
   if (!weatherStore.weatherCache?.data) loadWeather();
 });
@@ -453,6 +462,12 @@ onMounted(() => {
           />
         </div>
         <UiToggle
+          label="Weather colors"
+          description="Off to use the theme color for icons"
+          :model-value="colorIcons"
+          @update:model-value="setColorIcons"
+        />
+        <UiToggle
           v-if="layout === 'full'"
           label="Location"
           :model-value="showLocation"
@@ -546,6 +561,13 @@ onMounted(() => {
 
 /* Icon color tones. Lucide icons draw with stroke=currentColor and fill=none;
    setting fill fills closed shapes (sun disc, cloud body) but not the rays. */
+/* Theme color: one color for every condition. */
+.wx-theme {
+  color: var(--color-brand-600);
+}
+:global(.dark) .wx-theme {
+  color: var(--color-brand-400);
+}
 .wx-sun {
   color: #facc15;
   fill: #f59e0b;
