@@ -76,6 +76,23 @@ watch(
 );
 const saveRedshiftHours = () =>
   autoThemeStore.updateRedshiftTimes(localStart.value, localEnd.value);
+
+const followSun = computed({
+  get: () => autoThemeStore.useSunSchedule,
+  set: (v: boolean) => autoThemeStore.setUseSunSchedule(v),
+});
+const localLightStart = ref(autoThemeStore.customLightStartHour);
+const localDarkStart = ref(autoThemeStore.customDarkStartHour);
+watch(
+  () => autoThemeStore.customLightStartHour,
+  v => (localLightStart.value = v)
+);
+watch(
+  () => autoThemeStore.customDarkStartHour,
+  v => (localDarkStart.value = v)
+);
+const saveDayHours = () =>
+  autoThemeStore.updateDayTimes(localLightStart.value, localDarkStart.value);
 </script>
 
 <template>
@@ -105,14 +122,14 @@ const saveRedshiftHours = () =>
           <div class="flex justify-between items-center px-3 py-2">
             <span class="text-fg-muted">Light</span>
             <span class="text-fg tabular-nums">
-              {{ formatHour(autoThemeStore.sunTimes.sunrise) }} –
-              {{ formatHour(autoThemeStore.sunTimes.sunset) }}
+              {{ formatHour(autoThemeStore.dayTimes.lightStart) }} –
+              {{ formatHour(autoThemeStore.dayTimes.darkStart) }}
             </span>
           </div>
           <div class="flex justify-between items-center px-3 py-2">
             <span class="text-fg-muted">Dark</span>
             <span class="text-fg tabular-nums">
-              {{ formatHour(autoThemeStore.sunTimes.sunset) }} –
+              {{ formatHour(autoThemeStore.dayTimes.darkStart) }} –
               {{ formatHour(autoThemeStore.redshiftStartHour) }}
             </span>
           </div>
@@ -125,7 +142,12 @@ const saveRedshiftHours = () =>
           </div>
         </div>
         <p class="text-xs text-fg-muted -mt-2">
-          Light and dark follow sunrise and sunset. Red shift is dark plus a red filter.
+          {{
+            autoThemeStore.useSunSchedule
+              ? 'Light and dark follow sunrise and sunset.'
+              : 'Light and dark use the hours set below.'
+          }}
+          Red shift is dark plus a red filter.
         </p>
 
         <div>
@@ -145,6 +167,45 @@ const saveRedshiftHours = () =>
         </div>
 
         <div class="space-y-3">
+          <UiToggle
+            v-model="followSun"
+            label="Follow sunrise and sunset"
+            description="Off to set light and dark times yourself"
+          />
+          <template v-if="!autoThemeStore.useSunSchedule">
+            <div>
+              <label class="ui-label flex justify-between" for="light-start">
+                <span>Light starts</span>
+                <span class="tabular-nums text-fg-muted">{{ formatHour(localLightStart) }}</span>
+              </label>
+              <input
+                id="light-start"
+                v-model.number="localLightStart"
+                type="range"
+                min="4"
+                max="11"
+                step="0.5"
+                class="ui-range"
+                @change="saveDayHours"
+              />
+            </div>
+            <div>
+              <label class="ui-label flex justify-between" for="dark-start">
+                <span>Dark starts</span>
+                <span class="tabular-nums text-fg-muted">{{ formatHour(localDarkStart) }}</span>
+              </label>
+              <input
+                id="dark-start"
+                v-model.number="localDarkStart"
+                type="range"
+                min="15"
+                max="23"
+                step="0.5"
+                class="ui-range"
+                @change="saveDayHours"
+              />
+            </div>
+          </template>
           <div>
             <label class="ui-label flex justify-between" for="redshift-start">
               <span>Red shift starts</span>

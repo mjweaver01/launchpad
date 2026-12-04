@@ -22,6 +22,7 @@ import {
   useLocationStore,
   useWidgetSettingsStore,
   useWidgetStore,
+  useDarkModeStore,
 } from '../../stores';
 import type { WeatherLayout } from '../../stores/widgetSettings';
 import WidgetCard from './WidgetCard.vue';
@@ -38,6 +39,7 @@ const props = withDefaults(defineProps<{ widgetId?: string }>(), { widgetId: 'we
 
 const weatherStore = useWeatherStore();
 const locationStore = useLocationStore();
+const darkModeStore = useDarkModeStore();
 const widgetSettingsStore = useWidgetSettingsStore();
 const layout = ref<WeatherLayout>(widgetSettingsStore.getWeatherSettings(props.widgetId).layout);
 const compactScale = ref(widgetSettingsStore.getWeatherSettings(props.widgetId).compactScale);
@@ -111,7 +113,11 @@ const formatHourTime = (timeString: string) => {
   return date.toLocaleTimeString('en-US', { hour: 'numeric', hour12: true });
 };
 
-const getCacheKey = (lat: number, lon: number) => `weather-map-${lat.toFixed(4)}-${lon.toFixed(4)}`;
+type MapTheme = 'light' | 'dark';
+
+// Light keeps the original key format so already-cached maps stay valid.
+const getCacheKey = (lat: number, lon: number, theme: MapTheme) =>
+  `weather-map-${theme === 'dark' ? 'dark-' : ''}${lat.toFixed(4)}-${lon.toFixed(4)}`;
 
 const cleanupOldCachedImages = () => {
   try {
@@ -125,12 +131,17 @@ const cleanupOldCachedImages = () => {
   }
 };
 
-const getStaticMapFromBackend = async (lat: number, lon: number): Promise<string> => {
+const getStaticMapFromBackend = async (
+  lat: number,
+  lon: number,
+  theme: MapTheme
+): Promise<string> => {
   const params = new URLSearchParams({
     lat: lat.toString(),
     lon: lon.toString(),
     zoom: '12',
     size: '400x150',
+    theme,
   });
   const response = await fetch(`/.netlify/functions/static-map?${params}`);
   if (!response.ok) {
@@ -141,21 +152,26 @@ const getStaticMapFromBackend = async (lat: number, lon: number): Promise<string
   return data.image;
 };
 
-const loadCachedMapImage = async (lat: number, lon: number) => {
-  const cacheKey = getCacheKey(lat, lon);
+const mapTheme = computed<MapTheme>(() => (darkModeStore.isDarkMode ? 'dark' : 'light'));
+
+let mapRequestId = 0;
+const loadCachedMapImage = async (lat: number, lon: number, theme: MapTheme) => {
+  const requestId = ++mapRequestId;
+  const cacheKey = getCacheKey(lat, lon, theme);
   const cached = localStorage.getItem(cacheKey);
   if (cached) {
     cachedMapImage.value = cached;
     return;
   }
   try {
-    const base64Image = await getStaticMapFromBackend(lat, lon);
+    const base64Image = await getStaticMapFromBackend(lat, lon, theme);
     cleanupOldCachedImages();
     localStorage.setItem(cacheKey, base64Image);
-    cachedMapImage.value = base64Image;
+    // A theme or location change while fetching started a newer request.
+    if (requestId === mapRequestId) cachedMapImage.value = base64Image;
   } catch (error) {
     console.error('Failed to load and cache map image:', error);
-    cachedMapImage.value = null;
+    if (requestId === mapRequestId) cachedMapImage.value = null;
   }
 };
 
@@ -165,9 +181,9 @@ const handleMapError = (event: Event) => {
 };
 
 watch(
-  () => coordinates.value,
-  newCoords => {
-    if (newCoords) loadCachedMapImage(newCoords.lat, newCoords.lon);
+  [coordinates, mapTheme],
+  ([newCoords, theme]) => {
+    if (newCoords) loadCachedMapImage(newCoords.lat, newCoords.lon, theme);
   },
   { immediate: true }
 );

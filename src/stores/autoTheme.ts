@@ -49,6 +49,10 @@ export const useAutoThemeStore = defineStore('autoTheme', () => {
   const overrideExpiresAt = ref<number | null>(null);
   const redshiftStartHour = ref(22); // 10 PM default
   const redshiftEndHour = ref(6); // 6 AM default
+  /** Light/dark follow sunrise and sunset; when false, the custom hours below. */
+  const useSunSchedule = ref(true);
+  const customLightStartHour = ref(7); // 7 AM default
+  const customDarkStartHour = ref(19); // 7 PM default
 
   let updateInterval: ReturnType<typeof setInterval> | null = null;
 
@@ -68,8 +72,15 @@ export const useAutoThemeStore = defineStore('autoTheme', () => {
     return getSunTimes(lat, lon, new Date());
   });
 
+  /** When light mode starts and dark mode starts, from the sun or custom hours. */
+  const dayTimes = computed(() =>
+    useSunSchedule.value
+      ? { lightStart: sunTimes.value.sunrise, darkStart: sunTimes.value.sunset }
+      : { lightStart: customLightStartHour.value, darkStart: customDarkStartHour.value }
+  );
+
   const themeSchedule = computed(() => {
-    const { sunrise, sunset } = sunTimes.value;
+    const { lightStart: sunrise, darkStart: sunset } = dayTimes.value;
 
     return {
       normal: { start: sunrise, end: sunset },
@@ -117,8 +128,8 @@ export const useAutoThemeStore = defineStore('autoTheme', () => {
    */
   const nextScheduleChange = (from: Date): number => {
     const startLevel = levelAtHour(hourOf(from));
-    const { sunrise, sunset } = sunTimes.value;
-    const boundaries = [sunrise, sunset, redshiftStartHour.value, redshiftEndHour.value];
+    const { lightStart, darkStart } = dayTimes.value;
+    const boundaries = [lightStart, darkStart, redshiftStartHour.value, redshiftEndHour.value];
 
     const candidates = boundaries
       .map(hour => {
@@ -258,12 +269,7 @@ export const useAutoThemeStore = defineStore('autoTheme', () => {
     }
   };
 
-  const updateRedshiftTimes = (startHour: number, endHour: number) => {
-    redshiftStartHour.value = startHour;
-    redshiftEndHour.value = endHour;
-    localStorage.setItem('redshiftStartHour', startHour.toString());
-    localStorage.setItem('redshiftEndHour', endHour.toString());
-
+  const onScheduleChanged = () => {
     // The schedule moved, so an active override ends at the new next change.
     if (manualOverride.value) {
       overrideExpiresAt.value = nextScheduleChange(new Date());
@@ -273,6 +279,28 @@ export const useAutoThemeStore = defineStore('autoTheme', () => {
     if (isAutoThemeEnabled.value) {
       updateTheme();
     }
+  };
+
+  const updateRedshiftTimes = (startHour: number, endHour: number) => {
+    redshiftStartHour.value = startHour;
+    redshiftEndHour.value = endHour;
+    localStorage.setItem('redshiftStartHour', startHour.toString());
+    localStorage.setItem('redshiftEndHour', endHour.toString());
+    onScheduleChanged();
+  };
+
+  const setUseSunSchedule = (value: boolean) => {
+    useSunSchedule.value = value;
+    localStorage.setItem('themeUseSunSchedule', String(value));
+    onScheduleChanged();
+  };
+
+  const updateDayTimes = (lightStartHour: number, darkStartHour: number) => {
+    customLightStartHour.value = lightStartHour;
+    customDarkStartHour.value = darkStartHour;
+    localStorage.setItem('themeLightStartHour', lightStartHour.toString());
+    localStorage.setItem('themeDarkStartHour', darkStartHour.toString());
+    onScheduleChanged();
   };
 
   const readHour = (key: string, fallback: number): number => {
@@ -287,6 +315,9 @@ export const useAutoThemeStore = defineStore('autoTheme', () => {
     // parseFloat, not parseInt: the sliders step in half hours (21.5 = 9:30 PM)
     redshiftStartHour.value = readHour('redshiftStartHour', 22);
     redshiftEndHour.value = readHour('redshiftEndHour', 6);
+    useSunSchedule.value = localStorage.getItem('themeUseSunSchedule') !== 'false';
+    customLightStartHour.value = readHour('themeLightStartHour', 7);
+    customDarkStartHour.value = readHour('themeDarkStartHour', 19);
 
     const savedOverride = localStorage.getItem(OVERRIDE_KEY);
     if (savedOverride && ['normal', 'dark', 'redshift'].includes(savedOverride)) {
@@ -332,9 +363,13 @@ export const useAutoThemeStore = defineStore('autoTheme', () => {
     overrideExpiresAt,
     redshiftStartHour,
     redshiftEndHour,
+    useSunSchedule,
+    customLightStartHour,
+    customDarkStartHour,
 
     // Computed
     sunTimes,
+    dayTimes,
     themeSchedule,
 
     // Actions
@@ -343,6 +378,8 @@ export const useAutoThemeStore = defineStore('autoTheme', () => {
     toggleAutoTheme,
     setManualOverride,
     updateRedshiftTimes,
+    setUseSunSchedule,
+    updateDayTimes,
     initializeAutoTheme,
     updateTheme,
     cleanup,

@@ -1,5 +1,25 @@
 import { Handler } from '@netlify/functions';
 
+// Hide points of interest for a cleaner look, in both themes
+const BASE_STYLES = ['feature:poi|visibility:off'];
+
+// Neutral dark styling matched to the app's dark surface colors
+const DARK_STYLES = [
+  'element:geometry|color:0x1d1e24',
+  'element:labels.text.fill|color:0x8b8e99',
+  'element:labels.text.stroke|color:0x1d1e24',
+  'feature:administrative|element:geometry.stroke|color:0x3a3c46',
+  'feature:landscape.natural|element:geometry|color:0x202229',
+  'feature:road|element:geometry|color:0x34363f',
+  'feature:road|element:geometry.stroke|color:0x1d1e24',
+  'feature:road|element:labels.text.fill|color:0x9a9da8',
+  'feature:road.highway|element:geometry|color:0x474a56',
+  'feature:road.highway|element:geometry.stroke|color:0x2a2c34',
+  'feature:transit|element:geometry|color:0x2a2c34',
+  'feature:water|element:geometry|color:0x0f1118',
+  'feature:water|element:labels.text.fill|color:0x5d6170',
+];
+
 const handler: Handler = async (event, context) => {
   // CORS headers
   const headers = {
@@ -26,7 +46,13 @@ const handler: Handler = async (event, context) => {
   }
 
   try {
-    const { lat, lon, zoom = '12', size = '400x150' } = event.queryStringParameters || {};
+    const {
+      lat,
+      lon,
+      zoom = '12',
+      size = '400x150',
+      theme = 'light',
+    } = event.queryStringParameters || {};
 
     if (!lat || !lon) {
       return {
@@ -67,8 +93,9 @@ const handler: Handler = async (event, context) => {
       maptype: 'roadmap',
       markers: `color:red|${latitude},${longitude}`,
       key: GOOGLE_MAPS_API_KEY,
-      style: 'feature:poi|visibility:off', // Hide points of interest for cleaner look
     });
+    const styles = theme === 'dark' ? [...BASE_STYLES, ...DARK_STYLES] : BASE_STYLES;
+    for (const style of styles) params.append('style', style);
 
     const mapUrl = `${baseUrl}?${params.toString()}`;
 
