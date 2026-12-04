@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { ref, computed, watch, onMounted, onUnmounted } from 'vue';
 import { useRouter } from 'vue-router';
-import { X, Layers, Sun, Lock, LockOpen, Settings2, Maximize, Minimize } from 'lucide-vue-next';
+import { X, Layers, Sun, Lock, LockOpen, Palette, Maximize, Minimize } from 'lucide-vue-next';
 import { useWidgetStore, useFullScreenStore } from '../stores';
 import { FULLSCREEN_LAYOUT_LIMITS, defaultFullScreenLayout } from '../stores/fullScreen';
 import Popover from '../components/ui/Popover.vue';
@@ -263,7 +263,7 @@ onUnmounted(() => {
           :aria-expanded="settingsPopover.isOpen.value"
           @click="settingsPopover.toggle($event)"
         >
-          <Settings2 class="h-4 w-4" />
+          <Palette class="h-4 w-4" />
         </button>
 
         <button
