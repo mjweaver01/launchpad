@@ -19,6 +19,12 @@ import { usePopover } from '../composables/usePopover';
 import ThemeSettings from '../components/ThemeSettings.vue';
 import FullScreenSettings from '../components/FullScreenSettings.vue';
 import { useWakeLock } from '../composables/useWakeLock';
+import {
+  canUseBrowserFullscreen,
+  isBrowserFullscreen,
+  toggleBrowserFullscreen,
+  exitBrowserFullscreen,
+} from '../composables/browserFullscreen';
 import DraggableWidget from '../components/widgets/DraggableWidget.vue';
 import WidgetView from '../components/widgets/WidgetView.vue';
 import EmptyState from '../components/ui/EmptyState.vue';
@@ -155,36 +161,9 @@ const hideControls = () => {
   if (controlsTimeout) clearTimeout(controlsTimeout);
 };
 
-// Browser fullscreen hides the URL bar and Android's system bars in a normal
-// Chrome tab. It is only entered from the control bar button: requesting it on
-// every tap also fired on the Exit button, and the request could finish after
-// leaving this page, leaving the dashboard stuck in fullscreen.
-// The installed app already launches fullscreen (manifest), so no button there.
-const canUseBrowserFullscreen =
-  document.fullscreenEnabled && !window.matchMedia('(display-mode: fullscreen)').matches;
-const isBrowserFullscreen = ref(!!document.fullscreenElement);
-let pendingFullscreen: Promise<void> | null = null;
-
-const onFullscreenChange = () => (isBrowserFullscreen.value = !!document.fullscreenElement);
-
-const toggleBrowserFullscreen = () => {
-  if (document.fullscreenElement) {
-    document.exitFullscreen().catch(() => {});
-    return;
-  }
-  pendingFullscreen = document.documentElement
-    .requestFullscreen({ navigationUI: 'hide' })
-    .catch(() => {
-      /* denied or unsupported: the page still works in a normal window */
-    })
-    .finally(() => (pendingFullscreen = null));
-};
-
-/** Leave browser fullscreen, including a request that hasn't finished yet. */
-const exitBrowserFullscreen = async () => {
-  if (pendingFullscreen) await pendingFullscreen;
-  if (document.fullscreenElement) await document.exitFullscreen().catch(() => {});
-};
+// Browser fullscreen is normally entered by the header link's click (one tap
+// into full screen mode). The control bar button toggles it, and is the only
+// way back in after a reload, since browsers need a tap to allow it.
 
 // Tap anywhere on the backdrop toggles the controls (touch devices have no
 // mousemove). Taps inside widgets or the control bar are left alone.
@@ -231,7 +210,6 @@ const wakeLockLabel = computed(() => {
 });
 
 onMounted(() => {
-  document.addEventListener('fullscreenchange', onFullscreenChange);
   landscapeQuery.addEventListener('change', onOrientationChange);
   fullScreenStore.initialize();
   fullScreenStore.remember(true);
@@ -240,7 +218,6 @@ onMounted(() => {
 });
 
 onUnmounted(() => {
-  document.removeEventListener('fullscreenchange', onFullscreenChange);
   landscapeQuery.removeEventListener('change', onOrientationChange);
   exitBrowserFullscreen();
   document.removeEventListener('keydown', handleKeydown);
