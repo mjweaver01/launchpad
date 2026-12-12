@@ -100,6 +100,14 @@ const upcomingHours = computed(() =>
   )
 );
 
+// The hours shown in the full layout's row.
+const hourlyTiles = computed(() => upcomingHours.value.slice(0, 12));
+// Chance of rain is shown for every hour (0% included) when any shown hour
+// has one, so the tiles line up; with none at all the line is left out.
+const showPrecip = computed(() =>
+  hourlyTiles.value.some(hour => Math.round(hour.precipitationProbability) > 0)
+);
+
 const celsiusToFahrenheit = (c: number) => Math.round((c * 9) / 5 + 32);
 // The weather API reports wind in km/h; shown in mph to go with °F.
 const kmhToMph = (kmh: number) => Math.round(kmh * 0.621371);
@@ -295,7 +303,6 @@ onMounted(() => {
 
     <div v-else-if="weatherData && layout === 'summary'" class="weather-fit weather-fit-summary">
       <div class="weather-content">
-        <div class="weather-description">{{ weatherData.description }}</div>
         <div class="weather-hero">
           <div class="weather-hero-text">
             <span class="weather-temp">{{ celsiusToFahrenheit(weatherData.temperature) }}°</span>
@@ -303,12 +310,15 @@ onMounted(() => {
               Feels like {{ celsiusToFahrenheit(weatherData.feelsLike) }}°
             </div>
           </div>
-          <component
-            :is="getWeatherIcon(weatherData.icon)"
-            class="weather-icon"
-            :class="getIconTone(weatherData.icon)"
-            stroke-width="1.5"
-          />
+          <div class="weather-hero-side">
+            <component
+              :is="getWeatherIcon(weatherData.icon)"
+              class="weather-icon"
+              :class="getIconTone(weatherData.icon)"
+              stroke-width="1.5"
+            />
+            <div class="weather-description">{{ weatherData.description }}</div>
+          </div>
         </div>
         <div v-if="upcomingHours.length > 0" class="weather-summary-hours">
           <div
@@ -339,9 +349,6 @@ onMounted(() => {
       :class="{ 'weather-no-location': !showLocation }"
     >
       <div class="weather-content">
-        <div class="weather-description">
-          {{ weatherData.description }}
-        </div>
         <div class="weather-hero">
           <div class="weather-hero-text">
             <div class="weather-temp-row">
@@ -352,12 +359,15 @@ onMounted(() => {
               Feels like {{ celsiusToFahrenheit(weatherData.feelsLike) }}°
             </div>
           </div>
-          <component
-            :is="getWeatherIcon(weatherData.icon)"
-            class="weather-icon"
-            :class="getIconTone(weatherData.icon)"
-            stroke-width="1.5"
-          />
+          <div class="weather-hero-side">
+            <component
+              :is="getWeatherIcon(weatherData.icon)"
+              class="weather-icon"
+              :class="getIconTone(weatherData.icon)"
+              stroke-width="1.5"
+            />
+            <div class="weather-description">{{ weatherData.description }}</div>
+          </div>
         </div>
 
         <div class="weather-stats">
@@ -384,7 +394,7 @@ onMounted(() => {
         <div v-if="upcomingHours.length > 0" class="weather-hourly -mx-6 px-6 overflow-x-auto">
           <div class="weather-hourly-row" style="min-width: max-content">
             <div
-              v-for="(hour, index) in upcomingHours.slice(0, 12)"
+              v-for="(hour, index) in hourlyTiles"
               :key="index"
               class="weather-hourly-tile border border-border bg-surface"
             >
@@ -401,10 +411,15 @@ onMounted(() => {
                 {{ celsiusToFahrenheit(hour.temperature) }}°
               </div>
               <div
-                v-if="hour.precipitationProbability > 0"
-                class="weather-hourly-precip text-brand-600 dark:text-brand-400 tabular-nums"
+                v-if="showPrecip"
+                class="weather-hourly-precip tabular-nums"
+                :class="
+                  hour.precipitationProbability >= 0.5
+                    ? 'text-brand-600 dark:text-brand-400'
+                    : 'text-fg-subtle'
+                "
               >
-                {{ hour.precipitationProbability }}%
+                {{ Math.round(hour.precipitationProbability) }}%
               </div>
             </div>
           </div>
@@ -691,13 +706,16 @@ onMounted(() => {
   margin: 0.25em auto;
 }
 
+/* The condition ("Clear") sits under the icon it describes, centered on it;
+   a long one ("Rain, Partially cloudy") wraps within the icon's width. */
 .weather-description {
   font-size: 0.8em;
   letter-spacing: 0.06em;
   text-transform: uppercase;
   color: var(--color-fg-muted);
-  margin-bottom: 0.8em;
   line-height: 1.2;
+  text-align: center;
+  text-wrap: balance;
 }
 
 /* --wx-hero: the unit for the main temperature and icon only ("feels like"
@@ -750,11 +768,22 @@ onMounted(() => {
   font-size: 0.75em;
 }
 
-.weather-icon {
+/* Icon with the condition under it. The column is the icon's width and
+   shrinks with it when the temperature needs the room. */
+.weather-hero-side {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.5em;
   flex-shrink: 1;
   min-width: 0;
   width: min(8 * var(--wx-hero), 36cqw);
-  height: min(8 * var(--wx-hero), 36cqw);
+}
+
+.weather-icon {
+  width: 100%;
+  height: auto;
+  aspect-ratio: 1;
 }
 
 .weather-feels {

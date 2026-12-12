@@ -139,7 +139,7 @@ onUnmounted(cleanupDragAndDrop);
       class="absolute inset-0 rounded-card border-2 border-dashed border-brand-500 bg-brand-100/40 dark:bg-brand-900/30 backdrop-blur-sm pointer-events-none flex items-center justify-center z-40"
     >
       <span
-        class="bg-brand-600 text-white px-3 py-1 rounded-full text-xs font-medium shadow-(--shadow-popover)"
+        class="bg-brand-600 text-on-brand px-3 py-1 rounded-full text-xs font-medium shadow-(--shadow-popover)"
       >
         Drop here
       </span>

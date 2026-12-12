@@ -5,6 +5,7 @@ import { useAutoThemeStore, type ThemeLevel } from '../stores/autoTheme';
 import { useDarkModeStore } from '../stores/darkMode';
 import { useRedHueStore } from '../stores/redHue';
 import { useAppFontStore, TEXT_SCALE_LIMITS } from '../stores/appFont';
+import { useAccentStore, ACCENTS } from '../stores/accent';
 import { fontSelectOptions, type FontId } from '../assets/fonts';
 import UiToggle from './ui/UiToggle.vue';
 import UiButton from './ui/UiButton.vue';
@@ -15,6 +16,7 @@ const autoThemeStore = useAutoThemeStore();
 const darkModeStore = useDarkModeStore();
 const redHueStore = useRedHueStore();
 const appFontStore = useAppFontStore();
+const accentStore = useAccentStore();
 // The slider shows the value while dragging and applies it on release:
 // resizing the page mid-drag would move the slider out from under the finger.
 const localTextScale = ref(appFontStore.textScale);
@@ -112,6 +114,29 @@ const saveDayHours = () =>
 
 <template>
   <div class="space-y-4">
+    <div>
+      <span id="accent-label" class="ui-label">Accent color</span>
+      <div role="radiogroup" aria-labelledby="accent-label" class="flex flex-wrap gap-2">
+        <button
+          v-for="accent in ACCENTS"
+          :key="accent.id"
+          type="button"
+          role="radio"
+          :aria-checked="accentStore.accentId === accent.id"
+          :aria-label="accent.label"
+          :title="accent.label"
+          class="flex h-7 w-7 items-center justify-center rounded-full border-2 transition-colors"
+          :class="
+            accentStore.accentId === accent.id
+              ? 'border-fg'
+              : 'border-transparent hover:border-border-strong'
+          "
+          @click="accentStore.setAccent(accent.id)"
+        >
+          <span class="h-5 w-5 rounded-full" :style="{ backgroundColor: accent.swatch }"></span>
+        </button>
+      </div>
+    </div>
     <UiSelect
       id="app-font"
       label="Font"

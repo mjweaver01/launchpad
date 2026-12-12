@@ -67,7 +67,7 @@ watch(
     <div class="mx-auto max-w-7xl px-4 sm:px-6">
       <div class="flex h-14 items-center justify-between gap-3">
         <router-link to="/" class="flex items-center gap-2 text-fg no-underline">
-          <span class="flex h-8 w-8 items-center justify-center rounded-lg bg-brand-600 text-white">
+          <span class="flex h-8 w-8 items-center justify-center rounded-lg bg-brand-600 text-on-brand">
             <Rocket class="h-4 w-4" />
           </span>
           <span class="font-display text-base font-semibold tracking-tight">Launchpad</span>

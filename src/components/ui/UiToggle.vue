@@ -51,8 +51,8 @@ defineEmits<{
     >
       <span
         aria-hidden="true"
-        class="pointer-events-none inline-block h-5 w-5 transform rounded-full bg-white shadow-sm transition-transform duration-200 ease-out"
-        :class="modelValue ? 'translate-x-5' : 'translate-x-0.5'"
+        class="pointer-events-none inline-block h-5 w-5 transform rounded-full shadow-sm transition-transform duration-200 ease-out"
+        :class="modelValue ? 'translate-x-5 bg-on-brand' : 'translate-x-0.5 bg-white'"
       ></span>
     </button>
   </div>

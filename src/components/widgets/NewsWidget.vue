@@ -221,7 +221,7 @@ onMounted(() => {
             class="min-w-8 h-8 px-2 rounded-md text-xs font-medium transition-colors"
             :class="
               page === newsStore.currentPage
-                ? 'bg-brand-600 text-white'
+                ? 'bg-brand-600 text-on-brand'
                 : 'text-fg-muted hover:bg-surface-2 hover:text-fg'
             "
             @click="newsStore.goToPage(page)"

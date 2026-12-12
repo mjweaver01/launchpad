@@ -2,31 +2,36 @@
 
 /* ---------- Design tokens ---------- */
 @theme {
-  /* Brand: warm indigo */
-  --color-brand-50: oklch(0.97 0.013 280);
-  --color-brand-100: oklch(0.93 0.03 280);
-  --color-brand-200: oklch(0.86 0.06 280);
-  --color-brand-300: oklch(0.77 0.105 280);
-  --color-brand-400: oklch(0.68 0.145 280);
-  --color-brand-500: oklch(0.6 0.17 280);
-  --color-brand-600: oklch(0.53 0.18 280);
-  --color-brand-700: oklch(0.46 0.165 280);
-  --color-brand-800: oklch(0.39 0.13 280);
-  --color-brand-900: oklch(0.32 0.09 280);
-  --color-brand-950: oklch(0.22 0.06 280);
+  /* Accent ("brand") scale. The default is black: a neutral scale whose main
+     step (600) is near-black in light mode and near-white in dark mode (see
+     .dark below). Coloured accents replace the whole scale via
+     :root[data-accent], set by the accent store. */
+  --color-brand-50: oklch(0.97 0 0);
+  --color-brand-100: oklch(0.94 0 0);
+  --color-brand-200: oklch(0.89 0 0);
+  --color-brand-300: oklch(0.8 0 0);
+  --color-brand-400: oklch(0.62 0 0);
+  --color-brand-500: oklch(0.45 0 0);
+  --color-brand-600: oklch(0.22 0 0);
+  --color-brand-700: oklch(0.36 0 0);
+  --color-brand-800: oklch(0.28 0 0);
+  --color-brand-900: oklch(0.2 0 0);
+  --color-brand-950: oklch(0.14 0 0);
+  /* Text and icons placed on a brand-600 fill */
+  --color-on-brand: oklch(1 0 0);
 
   /* Light surfaces */
   --color-surface: oklch(1 0 0);
-  --color-surface-1: oklch(0.992 0.002 280);
-  --color-surface-2: oklch(0.978 0.003 280);
-  --color-surface-3: oklch(0.96 0.004 280);
-  --color-border: oklch(0.93 0.005 280);
-  --color-border-strong: oklch(0.86 0.008 280);
+  --color-surface-1: oklch(0.992 calc(0.002 * var(--accent-tint)) var(--accent-h));
+  --color-surface-2: oklch(0.978 calc(0.003 * var(--accent-tint)) var(--accent-h));
+  --color-surface-3: oklch(0.96 calc(0.004 * var(--accent-tint)) var(--accent-h));
+  --color-border: oklch(0.93 calc(0.005 * var(--accent-tint)) var(--accent-h));
+  --color-border-strong: oklch(0.86 calc(0.008 * var(--accent-tint)) var(--accent-h));
 
   /* Foregrounds */
-  --color-fg: oklch(0.2 0.015 280);
-  --color-fg-muted: oklch(0.42 0.012 280);
-  --color-fg-subtle: oklch(0.58 0.008 280);
+  --color-fg: oklch(0.2 calc(0.015 * var(--accent-tint)) var(--accent-h));
+  --color-fg-muted: oklch(0.42 calc(0.012 * var(--accent-tint)) var(--accent-h));
+  --color-fg-subtle: oklch(0.58 calc(0.008 * var(--accent-tint)) var(--accent-h));
 
   /* Status */
   --color-success: oklch(0.66 0.16 155);
@@ -57,25 +62,87 @@
     'JetBrains Mono', ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, monospace;
 }
 
+/* Accent inputs: hue, chroma multiplier, and whether surfaces carry a faint
+   tint of the accent hue (off for black, so its greys are truly neutral). */
+:root {
+  --accent-h: 280;
+  --accent-c: 1;
+  --accent-tint: 0;
+}
+
 /* Class-based dark mode */
 @custom-variant dark (&:where(.dark, .dark *));
 
 /* Dark theme overrides for our semantic surfaces and text */
 .dark {
-  --color-surface: oklch(0.22 0.012 280);
-  --color-surface-1: oklch(0.25 0.013 280);
-  --color-surface-2: oklch(0.28 0.014 280);
-  --color-surface-3: oklch(0.32 0.014 280);
-  --color-border: oklch(0.34 0.012 280);
-  --color-border-strong: oklch(0.42 0.014 280);
+  --color-surface: oklch(0.22 calc(0.012 * var(--accent-tint)) var(--accent-h));
+  --color-surface-1: oklch(0.25 calc(0.013 * var(--accent-tint)) var(--accent-h));
+  --color-surface-2: oklch(0.28 calc(0.014 * var(--accent-tint)) var(--accent-h));
+  --color-surface-3: oklch(0.32 calc(0.014 * var(--accent-tint)) var(--accent-h));
+  --color-border: oklch(0.34 calc(0.012 * var(--accent-tint)) var(--accent-h));
+  --color-border-strong: oklch(0.42 calc(0.014 * var(--accent-tint)) var(--accent-h));
 
-  --color-fg: oklch(0.97 0.005 280);
-  --color-fg-muted: oklch(0.78 0.008 280);
-  --color-fg-subtle: oklch(0.62 0.01 280);
+  --color-fg: oklch(0.97 calc(0.005 * var(--accent-tint)) var(--accent-h));
+  --color-fg-muted: oklch(0.78 calc(0.008 * var(--accent-tint)) var(--accent-h));
+  --color-fg-subtle: oklch(0.62 calc(0.01 * var(--accent-tint)) var(--accent-h));
 
   --color-success-soft: oklch(0.32 0.07 155);
   --color-warning-soft: oklch(0.34 0.06 75);
   --color-danger-soft: oklch(0.32 0.08 25);
+
+  /* Black accent in dark mode: the main step flips to near-white, with dark
+     text on it. Coloured accents override this below. */
+  --color-brand-50: oklch(0.2 0 0);
+  --color-brand-100: oklch(0.26 0 0);
+  --color-brand-200: oklch(0.3 0 0);
+  --color-brand-300: oklch(0.9 0 0);
+  --color-brand-400: oklch(0.88 0 0);
+  --color-brand-500: oklch(0.75 0 0);
+  --color-brand-600: oklch(0.95 0 0);
+  --color-brand-700: oklch(0.85 0 0);
+  --color-brand-800: oklch(0.38 0 0);
+  --color-brand-900: oklch(0.3 0 0);
+  --color-brand-950: oklch(0.2 0 0);
+  --color-on-brand: oklch(0.2 0 0);
+}
+
+/* Coloured accents: one scale, shared by light and dark mode, built from the
+   accent hue and chroma. The ids match ACCENTS in stores/accent.ts. */
+:root[data-accent]:not([data-accent='black']) {
+  --accent-tint: 1;
+  --color-brand-50: oklch(0.97 calc(0.013 * var(--accent-c)) var(--accent-h));
+  --color-brand-100: oklch(0.93 calc(0.03 * var(--accent-c)) var(--accent-h));
+  --color-brand-200: oklch(0.86 calc(0.06 * var(--accent-c)) var(--accent-h));
+  --color-brand-300: oklch(0.77 calc(0.105 * var(--accent-c)) var(--accent-h));
+  --color-brand-400: oklch(0.68 calc(0.145 * var(--accent-c)) var(--accent-h));
+  --color-brand-500: oklch(0.6 calc(0.17 * var(--accent-c)) var(--accent-h));
+  --color-brand-600: oklch(0.53 calc(0.18 * var(--accent-c)) var(--accent-h));
+  --color-brand-700: oklch(0.46 calc(0.165 * var(--accent-c)) var(--accent-h));
+  --color-brand-800: oklch(0.39 calc(0.13 * var(--accent-c)) var(--accent-h));
+  --color-brand-900: oklch(0.32 calc(0.09 * var(--accent-c)) var(--accent-h));
+  --color-brand-950: oklch(0.22 calc(0.06 * var(--accent-c)) var(--accent-h));
+  --color-on-brand: oklch(1 0 0);
+}
+:root[data-accent='indigo'] {
+  --accent-h: 280;
+}
+:root[data-accent='blue'] {
+  --accent-h: 255;
+}
+:root[data-accent='teal'] {
+  --accent-h: 195;
+  --accent-c: 0.7;
+}
+:root[data-accent='green'] {
+  --accent-h: 155;
+  --accent-c: 0.85;
+}
+:root[data-accent='orange'] {
+  --accent-h: 50;
+  --accent-c: 0.9;
+}
+:root[data-accent='rose'] {
+  --accent-h: 10;
 }
 
 /* ---------- Base ---------- */
@@ -206,7 +273,7 @@ body {
 
   .ui-btn-primary {
     background-color: var(--color-brand-600);
-    color: white;
+    color: var(--color-on-brand);
     box-shadow: 0 1px 2px rgb(15 23 42 / 0.08);
   }
   .ui-btn-primary:hover:not(:disabled) {

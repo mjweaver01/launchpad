@@ -139,7 +139,7 @@ const handleBlur = () => setTimeout(() => (showSuggestions.value = false), 200);
       >
         <div class="flex items-center gap-2 mb-3">
           <div
-            class="flex h-7 w-7 items-center justify-center rounded-lg bg-brand-600 text-white"
+            class="flex h-7 w-7 items-center justify-center rounded-lg bg-brand-600 text-on-brand"
           >
             <Sparkles class="h-4 w-4" />
           </div>

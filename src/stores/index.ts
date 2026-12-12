@@ -18,6 +18,7 @@ export { useDarkModeStore } from './darkMode';
 export { useRedHueStore } from './redHue';
 export { useAutoThemeStore } from './autoTheme';
 export { useAppFontStore } from './appFont';
+export { useAccentStore } from './accent';
 
 // Re-export utilities and types
 export { CacheStorage } from './storage';

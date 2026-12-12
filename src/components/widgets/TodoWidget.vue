@@ -126,7 +126,7 @@ onMounted(() => todoStore.initializeFromStorage());
           class="shrink-0 w-5 h-5 rounded-md border-2 flex items-center justify-center transition-colors"
           :class="
             todo.completed
-              ? 'bg-brand-600 border-brand-600 text-white'
+              ? 'bg-brand-600 border-brand-600 text-on-brand'
               : 'border-border-strong hover:border-brand-500'
           "
           :aria-label="todo.completed ? 'Mark as incomplete' : 'Mark as complete'"
