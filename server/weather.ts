@@ -42,54 +42,30 @@ export const getWeather = async (lat: number, lon: number): Promise<WeatherData>
     // Visual Crossing API response structure
     const currentConditions = data.currentConditions;
 
-    // Process hourly forecast for next 24 hours
+    // Process hourly forecast for next 24 hours.
+    // Pick hours by their absolute timestamp (datetimeEpoch), never by the
+    // server's clock: the API's days and hours are in the location's local
+    // time, while this function runs in UTC, so indexing by the server's hour
+    // returned temperatures several hours off from the labels.
     const hourlyForecast: HourlyForecast[] = [];
-    if (data.days && data.days.length > 0) {
-      // Get today's remaining hours and tomorrow's hours if needed
-      const today = data.days[0];
-      const tomorrow = data.days[1];
+    const HOUR_MS = 60 * 60 * 1000;
+    const nowMs = Date.now();
+    for (const day of (data.days || []).slice(0, 3)) {
+      for (const hour of day.hours || []) {
+        const startMs = hour.datetimeEpoch * 1000;
+        // Skip hours that have fully passed; keep the one in progress
+        if (startMs + HOUR_MS <= nowMs) continue;
+        if (hourlyForecast.length >= 24) break;
 
-      const now = new Date();
-      const currentHour = now.getHours();
-
-      // Add remaining hours from today
-      if (today.hours) {
-        for (let i = currentHour; i < Math.min(today.hours.length, currentHour + 24); i++) {
-          const hour = today.hours[i];
-          const hourTime = new Date(now);
-          hourTime.setHours(i, 0, 0, 0);
-
-          hourlyForecast.push({
-            time: hourTime.toISOString(),
-            temperature: Math.round(hour.temp),
-            description: hour.conditions,
-            icon: hour.icon,
-            humidity: hour.humidity,
-            windSpeed: hour.windspeed,
-            precipitationProbability: hour.precipprob || 0,
-          });
-        }
-      }
-
-      // Add hours from tomorrow if we need more to reach 24 hours
-      if (hourlyForecast.length < 24 && tomorrow && tomorrow.hours) {
-        const hoursNeeded = 24 - hourlyForecast.length;
-        for (let i = 0; i < Math.min(hoursNeeded, tomorrow.hours.length); i++) {
-          const hour = tomorrow.hours[i];
-          const hourTime = new Date(now);
-          hourTime.setDate(hourTime.getDate() + 1);
-          hourTime.setHours(i, 0, 0, 0);
-
-          hourlyForecast.push({
-            time: hourTime.toISOString(),
-            temperature: Math.round(hour.temp),
-            description: hour.conditions,
-            icon: hour.icon,
-            humidity: hour.humidity,
-            windSpeed: hour.windspeed,
-            precipitationProbability: hour.precipprob || 0,
-          });
-        }
+        hourlyForecast.push({
+          time: new Date(startMs).toISOString(),
+          temperature: Math.round(hour.temp),
+          description: hour.conditions,
+          icon: hour.icon,
+          humidity: hour.humidity,
+          windSpeed: hour.windspeed,
+          precipitationProbability: hour.precipprob || 0,
+        });
       }
     }
 
@@ -101,7 +77,7 @@ export const getWeather = async (lat: number, lon: number): Promise<WeatherData>
       humidity: currentConditions.humidity,
       windSpeed: currentConditions.windspeed,
       feelsLike: Math.round(currentConditions.feelslike),
-      hourlyForecast: hourlyForecast.slice(0, 24), // Ensure we only return 24 hours
+      hourlyForecast,
     };
   } catch (error) {
     console.error('Weather API Error:', error);
