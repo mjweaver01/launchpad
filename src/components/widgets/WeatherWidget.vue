@@ -101,6 +101,8 @@ const upcomingHours = computed(() =>
 );
 
 const celsiusToFahrenheit = (c: number) => Math.round((c * 9) / 5 + 32);
+// The weather API reports wind in km/h; shown in mph to go with °F.
+const kmhToMph = (kmh: number) => Math.round(kmh * 0.621371);
 
 const ICON_MAP: Record<string, Component> = {
   'clear-day': Sun,
@@ -365,7 +367,7 @@ onMounted(() => {
               <span class="weather-stat-label text-fg-muted">Humidity</span>
             </div>
             <span class="weather-stat-value font-semibold text-fg tabular-nums">
-              {{ weatherData.humidity }}%
+              {{ Math.round(weatherData.humidity) }}%
             </span>
           </div>
           <div class="weather-stat border border-border bg-surface-2">
@@ -374,7 +376,7 @@ onMounted(() => {
               <span class="weather-stat-label text-fg-muted">Wind</span>
             </div>
             <span class="weather-stat-value font-semibold text-fg tabular-nums">
-              {{ weatherData.windSpeed }}<span class="weather-stat-unit font-normal"> m/s</span>
+              {{ kmhToMph(weatherData.windSpeed) }}<span class="weather-stat-unit font-normal"> mph</span>
             </span>
           </div>
         </div>

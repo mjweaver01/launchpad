@@ -35,6 +35,18 @@ const formatDate = (dateString: string): string => {
   return date.toLocaleDateString();
 };
 
+/**
+ * Headline without the publisher the news API appends ("… - Variety"):
+ * the source is already shown under each article. Only a short last
+ * segment is dropped, so a dash inside the headline itself stays.
+ */
+const cleanTitle = (title: string): string => {
+  const cut = title.lastIndexOf(' - ');
+  if (cut < 20) return title;
+  const tail = title.slice(cut + 3).trim();
+  return tail.split(/\s+/).length <= 5 ? title.slice(0, cut) : title;
+};
+
 const handleImageError = (event: Event) => {
   const img = event.target as HTMLImageElement;
   img.style.display = 'none';
@@ -109,7 +121,7 @@ onMounted(() => {
                 target="_blank"
                 rel="noopener noreferrer"
               >
-                {{ newsStore.currentNewsData.articles[0].title }}
+                {{ cleanTitle(newsStore.currentNewsData.articles[0].title) }}
               </a>
             </h3>
             <p class="text-sm text-fg-muted mb-3 leading-relaxed line-clamp-3">
@@ -164,7 +176,7 @@ onMounted(() => {
             class="text-sm font-semibold text-fg mb-2 group-hover:text-brand-600 transition-colors line-clamp-3 leading-snug"
           >
             <a :href="article.url" target="_blank" rel="noopener noreferrer">
-              {{ article.title }}
+              {{ cleanTitle(article.title) }}
             </a>
           </h4>
           <p class="text-xs text-fg-muted mb-2 line-clamp-2 leading-relaxed">

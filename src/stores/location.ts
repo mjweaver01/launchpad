@@ -41,7 +41,8 @@ export const useLocationStore = defineStore('location', () => {
 
     // For US addresses, show "City, State"
     // For international addresses, show "City, Country"
-    if (country === 'United States' && state) {
+    // startsWith: some geocoders (and older cached entries) say "United States of America"
+    if (country.startsWith('United States') && state) {
       return city ? `${city}, ${state}` : state;
     } else if (city && country) {
       return `${city}, ${country}`;

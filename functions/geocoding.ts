@@ -118,10 +118,10 @@ const reverseGeocode = async (lat: number, lon: number): Promise<LocationRespons
       const data: BigDataCloudResult = await response.json();
       const city = data.city || data.locality || '';
       const state = data.principalSubdivision || '';
-      // Normalize "United States of America (the)" → "United States"
+      // Normalize "United States of America" (with or without " (the)") → "United States"
       const country = (data.countryName || '')
-        .replace(' of America (the)', '')
-        .replace(' (the)', '');
+        .replace(' (the)', '')
+        .replace(/^United States of America$/, 'United States');
 
       if (city || state || country) {
         return {

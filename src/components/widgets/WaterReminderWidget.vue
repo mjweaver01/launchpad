@@ -53,6 +53,13 @@ const sortedReminders = computed(() => {
   });
 });
 
+/** A reminder's stored "HH:MM" as a 12-hour time, like the rest of the app: "08:00" → "8:00 AM". */
+const formatReminderTime = (time: string) => {
+  const [hours, minutes] = time.split(':').map(Number);
+  const period = hours >= 12 ? 'PM' : 'AM';
+  return `${hours % 12 || 12}:${String(minutes).padStart(2, '0')} ${period}`;
+};
+
 const formatTime = (timestamp: number) =>
   new Date(timestamp).toLocaleTimeString('en-US', {
     hour: 'numeric',
@@ -214,7 +221,7 @@ onMounted(() => {
       <div class="flex-1 min-w-0">
         <div class="text-sm font-medium text-fg">Next reminder</div>
         <div class="text-xs text-fg-muted tabular-nums">
-          {{ nextReminder.time }} · {{ nextReminder.amount }} oz
+          {{ formatReminderTime(nextReminder.time) }} · {{ nextReminder.amount }} oz
         </div>
       </div>
     </button>
@@ -278,7 +285,7 @@ onMounted(() => {
               class="text-sm font-medium tabular-nums"
               :class="reminder.completed ? 'text-fg-subtle line-through' : 'text-fg'"
             >
-              {{ reminder.time }}
+              {{ formatReminderTime(reminder.time) }}
             </span>
             <UiPill variant="brand">{{ reminder.amount }} oz</UiPill>
           </div>

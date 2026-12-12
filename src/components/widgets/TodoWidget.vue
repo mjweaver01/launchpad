@@ -190,7 +190,14 @@ onMounted(() => todoStore.initializeFromStorage());
       </p>
       <div class="flex gap-2 justify-end">
         <UiButton variant="ghost" @click="showClearAllConfirm = false">Cancel</UiButton>
-        <UiButton variant="primary" @click="confirmClearAll">Clear all</UiButton>
+        <!-- Filled red: the danger variant alone is a text button, too quiet for the confirm -->
+        <UiButton
+          variant="danger"
+          class="bg-danger! text-white! hover:opacity-90"
+          @click="confirmClearAll"
+        >
+          Clear all
+        </UiButton>
       </div>
     </Modal>
   </WidgetCard>
