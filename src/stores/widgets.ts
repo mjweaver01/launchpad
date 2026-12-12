@@ -319,7 +319,6 @@ export const useWidgetStore = defineStore('widgets', () => {
       // Save the default state
       saveWidgets();
 
-      console.log('Widgets reset to default successfully');
     } catch (error) {
       console.error('Failed to reset widgets to default:', error);
       // Fallback: force reload from defaults

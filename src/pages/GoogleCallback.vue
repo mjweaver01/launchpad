@@ -45,7 +45,7 @@ onMounted(handleCallback);
           Connecting your calendar
         </h2>
         <p class="text-sm text-fg-muted">
-          Please wait while we complete authentication.
+          Finishing sign-in with Google.
         </p>
       </div>
 

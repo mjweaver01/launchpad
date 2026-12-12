@@ -197,7 +197,7 @@ const handleBlur = () => setTimeout(() => (showSuggestions.value = false), 200);
       v-if="!searchStore.loading && !currentResult && !searchStore.error && !showHistory"
       :icon="Sparkles"
       title="Search the web with AI"
-      description="Ask questions, research topics, or find current information."
+      description="Ask a question and get an answer from a live web search."
     />
   </WidgetCard>
 </template>

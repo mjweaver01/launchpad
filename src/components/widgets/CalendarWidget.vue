@@ -58,7 +58,7 @@ const formatEventDate = (event: CalendarEvent) => {
 };
 
 const getEventStatus = (event: CalendarEvent) => {
-  if (event.start.date) return 'All Day';
+  if (event.start.date) return 'All day';
   const now = new Date(clock.value);
   const start = new Date(event.start.dateTime || '');
   const end = new Date(event.end.dateTime || event.start.dateTime || '');
@@ -73,7 +73,7 @@ const getStatusVariant = (event: CalendarEvent) => {
       return 'success';
     case 'Upcoming':
       return 'brand';
-    case 'All Day':
+    case 'All day':
       return 'default';
     default:
       return 'default';
@@ -122,7 +122,7 @@ watch(clock, () => loadCalendar());
       </div>
       <h3 class="text-sm font-semibold text-fg mb-1">Connect Google Calendar</h3>
       <p class="text-sm text-fg-muted max-w-sm mx-auto leading-relaxed mb-5">
-        See today's, tomorrow's, and this week's events at a glance.
+        See your events for today, tomorrow and this week.
       </p>
       <UiButton variant="primary" :disabled="calendarStore.authLoading" @click="signInWithGoogle">
         <Spinner v-if="calendarStore.authLoading" :size="14" />

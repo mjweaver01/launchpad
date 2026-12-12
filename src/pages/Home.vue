@@ -130,7 +130,7 @@ const sizeStyle = (widget: (typeof widgetStore.widgets)[number]) => {
       v-if="widgetStore.visibleWidgets.length === 0"
       :icon="Layers"
       title="No widgets visible"
-      description="Enable widgets to populate your dashboard."
+      description="Turn on a widget to add it to your dashboard."
     >
       <UiButton variant="primary" :leading-icon="LayoutGrid" @click="showWidgetManager = true">
         Manage widgets

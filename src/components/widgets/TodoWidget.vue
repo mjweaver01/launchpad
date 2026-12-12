@@ -107,7 +107,7 @@ onMounted(() => todoStore.initializeFromStorage());
       v-if="todoStore.todos.length === 0"
       :icon="ListChecks"
       title="No tasks yet"
-      description="Add your first task above to start tracking what needs to get done."
+      description="Add your first task above."
     />
 
     <TransitionGroup
@@ -186,7 +186,7 @@ onMounted(() => todoStore.initializeFromStorage());
 
     <Modal :open="showClearAllConfirm" title="Clear all tasks?" @close="showClearAllConfirm = false">
       <p class="text-sm text-fg-muted mb-5">
-        This will permanently delete all tasks. This action can't be undone.
+        This permanently deletes all tasks.
       </p>
       <div class="flex gap-2 justify-end">
         <UiButton variant="ghost" @click="showClearAllConfirm = false">Cancel</UiButton>

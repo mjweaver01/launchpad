@@ -136,9 +136,7 @@ export const useCalendarStore = defineStore('calendar', () => {
 
   // Actions
   const initiateGoogleAuth = (): string => {
-    console.log('initiateGoogleAuth called');
     const clientId = import.meta.env.VITE_GOOGLE_CLIENT_ID;
-    console.log('Client ID from env:', clientId);
 
     if (!clientId) {
       const errorMsg = 'Google Client ID not configured';
@@ -147,7 +145,6 @@ export const useCalendarStore = defineStore('calendar', () => {
     }
 
     const redirectUri = `${window.location.origin}/auth/google/callback`;
-    console.log('Redirect URI:', redirectUri);
 
     const scope =
       'https://www.googleapis.com/auth/calendar.readonly https://www.googleapis.com/auth/userinfo.profile https://www.googleapis.com/auth/userinfo.email';
@@ -160,7 +157,6 @@ export const useCalendarStore = defineStore('calendar', () => {
     authUrl.searchParams.set('access_type', 'offline');
     authUrl.searchParams.set('prompt', 'consent');
 
-    console.log('Auth URL constructed:', authUrl.toString());
     return authUrl.toString();
   };
 
@@ -326,9 +322,7 @@ export const useCalendarStore = defineStore('calendar', () => {
 
   const signInWithGoogle = () => {
     try {
-      console.log('signInWithGoogle called');
       const authUrl = initiateGoogleAuth();
-      console.log('About to redirect to:', authUrl);
       window.location.href = authUrl;
     } catch (err) {
       const errorMsg = err instanceof Error ? err.message : 'Failed to initiate authentication';
