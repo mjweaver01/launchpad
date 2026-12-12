@@ -441,7 +441,7 @@ onMounted(() => {
 
         <div
           v-if="showLocation && coordinates && cachedMapImage"
-          class="weather-map border-y border-border"
+          class="weather-map border border-border"
         >
           <img
             :src="cachedMapImage"
@@ -638,7 +638,7 @@ onMounted(() => {
   }
   /* --wx-rest: height in em of everything but the hero (map at its minimum),
      measured. --wx-rows: the base size's height budget; the layout needs about
-     rest + 8.2, and the difference is the hero's room to grow. */
+     rest + 6.6, and the difference is the hero's room to grow. */
   .weather-fit-full {
     --wx-rows: 45;
     --wx-rest: 27;
@@ -653,11 +653,11 @@ onMounted(() => {
     --wx-rest: 9;
   }
   /* The main temperature and icon take whatever height the rest leaves, so
-     on a big card they grow well past the base size. The hero is about 8.2
-     units tall (the icon is 8). Their width is capped by the cqw limits on
+     on a big card they grow well past the base size. The hero's top row is about
+     6.6 units tall (the temperature's line is 6.3, the icon 6.2). Their width is capped by the cqw limits on
      .weather-temp and .weather-icon; never smaller than the floor above. */
   .weather-fit .weather-hero {
-    --wx-hero: max(1em, min(4cqw, 1.3333rem), (100cqh - var(--wx-rest) * 1em) / 8.2);
+    --wx-hero: max(1em, min(4cqw, 1.3333rem), (100cqh - var(--wx-rest) * 1em) / 6.6);
   }
 }
 
@@ -723,26 +723,46 @@ onMounted(() => {
    up to 8rem at 24cqw). */
 .weather-hero {
   --wx-hero: max(1em, min(4cqw, 1.3333rem));
-  display: flex;
-  align-items: flex-start;
+  /* Two rows: the temperature and icon share the first, centered on each
+     other; their captions share the second, so the captions line up too. The
+     icon's column gives way when the temperature needs the room. */
+  display: grid;
+  grid-template-columns: minmax(0, auto) minmax(0, min(6.2 * var(--wx-hero), 31cqw));
   justify-content: space-between;
-  gap: 0.75em;
-  min-width: 0;
-}
-
-/* Temperature with the °C reading and "feels like" on one line under it,
-   centered on it the way the condition is centered under the icon. */
-.weather-hero-text {
-  display: flex;
-  flex-direction: column;
   align-items: center;
+  gap: 0.5em 0.75em;
   min-width: 0;
-  flex: 0 1 auto;
-  gap: 0.5em;
 }
 
-/* The cqw caps let the temperature and icon fill about 90% of the row's
-   width: "55°" is about 1.65em wide, so 1.65 x 32 + 36 = 89cqw, plus the gap.
+/* The two columns are only groupings in the markup: their children are placed
+   straight into the hero grid, column by column. */
+.weather-hero-text,
+.weather-hero-side {
+  display: contents;
+}
+.weather-hero-text > * {
+  grid-column: 1;
+  justify-self: center;
+}
+.weather-hero-side > * {
+  grid-column: 2;
+  justify-self: center;
+}
+.weather-temp,
+.weather-icon {
+  grid-row: 1;
+}
+.weather-feels,
+.weather-description {
+  grid-row: 2;
+  align-self: start;
+}
+
+/* The temperature and icon are sized to look the same height: digits are
+   about 0.73em tall and the icon's drawing fills about 83% of its box, so a
+   7-unit temperature (5.1 tall) pairs with a 6.2-unit icon (5.15 tall).
+   The cqw caps let the two fill about 90% of the row's width: "55°" is about
+   1.65em wide, so 1.65 x 35 + 31 = 89cqw, plus the gap.
    A wider reading (three digits or a minus sign) shrinks the icon instead of
    overflowing. */
 .weather-temp {
@@ -751,19 +771,7 @@ onMounted(() => {
   font-variant-numeric: tabular-nums;
   letter-spacing: -0.03em;
   line-height: 0.9;
-  font-size: min(6 * var(--wx-hero), 32cqw);
-}
-
-/* Icon with the condition under it. The column is the icon's width and
-   shrinks with it when the temperature needs the room. */
-.weather-hero-side {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 0.5em;
-  flex-shrink: 1;
-  min-width: 0;
-  width: min(8 * var(--wx-hero), 36cqw);
+  font-size: min(7 * var(--wx-hero), 35cqw);
 }
 
 .weather-icon {
@@ -905,6 +913,9 @@ onMounted(() => {
   margin-top: 1em;
   flex: 1 1 auto;
   min-height: min(37.5cqw, 6em);
+  /* Same corners as the location tile above it */
+  border-radius: 0.75em;
+  overflow: hidden;
 }
 
 .weather-map img {
