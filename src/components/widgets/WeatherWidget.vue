@@ -351,12 +351,10 @@ onMounted(() => {
       <div class="weather-content">
         <div class="weather-hero">
           <div class="weather-hero-text">
-            <div class="weather-temp-row">
-              <span class="weather-temp">{{ celsiusToFahrenheit(weatherData.temperature) }}°</span>
-              <span class="weather-temp-c">{{ weatherData.temperature }}°C</span>
-            </div>
+            <span class="weather-temp">{{ celsiusToFahrenheit(weatherData.temperature) }}°</span>
             <div class="weather-feels">
-              Feels like {{ celsiusToFahrenheit(weatherData.feelsLike) }}°
+              {{ weatherData.temperature }}°C · Feels like
+              {{ celsiusToFahrenheit(weatherData.feelsLike) }}°
             </div>
           </div>
           <div class="weather-hero-side">
@@ -386,7 +384,8 @@ onMounted(() => {
               <span class="weather-stat-label text-fg-muted">Wind</span>
             </div>
             <span class="weather-stat-value font-semibold text-fg tabular-nums">
-              {{ kmhToMph(weatherData.windSpeed) }}<span class="weather-stat-unit font-normal"> mph</span>
+              {{ kmhToMph(weatherData.windSpeed)
+              }}<span class="weather-stat-unit font-normal"> mph</span>
             </span>
           </div>
         </div>
@@ -731,21 +730,15 @@ onMounted(() => {
   min-width: 0;
 }
 
+/* Temperature with the °C reading and "feels like" on one line under it,
+   centered on it the way the condition is centered under the icon. */
 .weather-hero-text {
   display: flex;
   flex-direction: column;
+  align-items: center;
   min-width: 0;
-  flex: 1 1 auto;
-  gap: 0.85em;
-}
-
-/* °C sits under the main temperature, so it doesn't compete with it for width. */
-.weather-temp-row {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
+  flex: 0 1 auto;
   gap: 0.5em;
-  min-width: 0;
 }
 
 /* The cqw caps let the temperature and icon fill about 90% of the row's
@@ -759,13 +752,6 @@ onMounted(() => {
   letter-spacing: -0.03em;
   line-height: 0.9;
   font-size: min(6 * var(--wx-hero), 32cqw);
-}
-
-.weather-temp-c {
-  color: var(--color-fg-subtle);
-  white-space: nowrap;
-  font-variant-numeric: tabular-nums;
-  font-size: 0.75em;
 }
 
 /* Icon with the condition under it. The column is the icon's width and
@@ -788,8 +774,12 @@ onMounted(() => {
 
 .weather-feels {
   font-size: 0.8em;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
   color: var(--color-fg-muted);
   line-height: 1.2;
+  text-align: center;
+  text-wrap: balance;
 }
 
 .weather-stats {

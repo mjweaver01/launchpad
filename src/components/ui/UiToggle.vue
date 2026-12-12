@@ -28,9 +28,7 @@ defineEmits<{
         class="w-4 h-4 text-brand-600 dark:text-brand-400 shrink-0"
       />
       <div class="min-w-0">
-        <div class="text-sm font-medium text-fg truncate">
-          {{ label }}<slot />
-        </div>
+        <div class="text-sm font-medium text-fg truncate">{{ label }}<slot /></div>
         <div v-if="description" class="text-xs text-fg-muted truncate">
           {{ description }}
         </div>
@@ -42,11 +40,7 @@ defineEmits<{
       :aria-checked="modelValue"
       :aria-label="label"
       class="relative inline-flex h-6 w-11 shrink-0 items-center rounded-full transition-colors duration-200 ease-out border border-transparent"
-      :class="
-        modelValue
-          ? 'bg-brand-600'
-          : 'bg-border-strong'
-      "
+      :class="modelValue ? 'bg-brand-600' : 'bg-border-strong'"
       @click="$emit('update:modelValue', !modelValue)"
     >
       <span
