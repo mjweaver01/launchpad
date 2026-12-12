@@ -1,3 +1,4 @@
+import { localDateKey } from '@/utils/date';
 import { defineStore } from 'pinia';
 import { ref, computed } from 'vue';
 import { CacheStorage } from './storage';
@@ -25,7 +26,7 @@ export const useWaterReminderStore = defineStore('waterReminder', () => {
 
   // Computed
   const todayCompletedOunces = computed(() => {
-    const today = new Date().toISOString().split('T')[0];
+    const today = localDateKey();
     if (data.value.lastResetDate !== today) {
       return 0;
     }
@@ -109,7 +110,7 @@ export const useWaterReminderStore = defineStore('waterReminder', () => {
         data.value = cached.data;
 
         // Check if we need to reset for a new day
-        const today = new Date().toISOString().split('T')[0];
+        const today = localDateKey();
         if (data.value.lastResetDate !== today) {
           resetDailyProgress();
         }
@@ -135,7 +136,7 @@ export const useWaterReminderStore = defineStore('waterReminder', () => {
       data.value.settings = updatedSettings;
 
       // Regenerate reminders with new settings
-      const today = new Date().toISOString().split('T')[0];
+      const today = localDateKey();
       data.value.reminders = generateReminders(updatedSettings);
       data.value.lastResetDate = today;
 
@@ -179,7 +180,7 @@ export const useWaterReminderStore = defineStore('waterReminder', () => {
 
   const resetDailyProgress = () => {
     try {
-      const today = new Date().toISOString().split('T')[0];
+      const today = localDateKey();
       data.value.reminders = generateReminders(data.value.settings);
       data.value.lastResetDate = today;
       saveToStorage();

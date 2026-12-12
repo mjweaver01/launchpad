@@ -12,14 +12,17 @@ interface SearchResponse {
   sources: SearchSource[];
 }
 
-export const search = async (query?: string): Promise<SearchResponse | { error: string }> => {
+export const search = async (
+  query?: string,
+  localDate?: string
+): Promise<SearchResponse | { error: string }> => {
   if (!query) {
     return { error: 'Query is required' };
   }
 
   try {
     // Generate OpenAI Prompt
-    const prompt = generateWebSearchPrompt(query);
+    const prompt = generateWebSearchPrompt(query, localDate);
 
     // Call OpenAI's Responses API
     // Uses the built-in web_search_preview tool to get real-time data

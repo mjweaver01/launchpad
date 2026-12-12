@@ -27,7 +27,12 @@ const handler: Handler = async (event, context) => {
 
   try {
     const body = JSON.parse(event.body);
-    const { query } = body;
+    const { query, localDate } = body;
+    // Only accept a plain YYYY-MM-DD date; it goes into the model prompt
+    const safeLocalDate =
+      typeof localDate === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(localDate)
+        ? localDate
+        : undefined;
 
     if (!query) {
       return {
@@ -37,7 +42,7 @@ const handler: Handler = async (event, context) => {
       };
     }
 
-    const result = await search(query);
+    const result = await search(query, safeLocalDate);
 
     return {
       statusCode: 200,

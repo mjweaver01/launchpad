@@ -1,13 +1,7 @@
 <script setup lang="ts">
+import { eventStart } from '@/utils/date';
 import { onMounted, computed } from 'vue';
-import {
-  Calendar,
-  RefreshCw,
-  LogOut,
-  MapPin,
-  ExternalLink,
-  CalendarDays,
-} from 'lucide-vue-next';
+import { Calendar, RefreshCw, LogOut, MapPin, ExternalLink, CalendarDays } from 'lucide-vue-next';
 import { useCalendarStore } from '../../stores';
 import type { CalendarEvent } from '../../stores/types';
 import WidgetCard from './WidgetCard.vue';
@@ -53,9 +47,8 @@ const formatEventTime = (event: CalendarEvent) => {
 };
 
 const formatEventDate = (event: CalendarEvent) => {
-  const dateStr = event.start.date || event.start.dateTime;
-  if (!dateStr) return '';
-  return new Date(dateStr).toLocaleDateString('en-US', {
+  if (!event.start.date && !event.start.dateTime) return '';
+  return eventStart(event.start).toLocaleDateString('en-US', {
     weekday: 'short',
     month: 'short',
     day: 'numeric',
@@ -121,17 +114,11 @@ onMounted(() => {
       >
         <Calendar class="h-6 w-6" />
       </div>
-      <h3 class="text-sm font-semibold text-fg mb-1">
-        Connect Google Calendar
-      </h3>
+      <h3 class="text-sm font-semibold text-fg mb-1">Connect Google Calendar</h3>
       <p class="text-sm text-fg-muted max-w-sm mx-auto leading-relaxed mb-5">
         See today's, tomorrow's, and this week's events at a glance.
       </p>
-      <UiButton
-        variant="primary"
-        :disabled="calendarStore.authLoading"
-        @click="signInWithGoogle"
-      >
+      <UiButton variant="primary" :disabled="calendarStore.authLoading" @click="signInWithGoogle">
         <Spinner v-if="calendarStore.authLoading" :size="14" />
         {{ calendarStore.authLoading ? 'Connecting…' : 'Sign in with Google' }}
       </UiButton>
@@ -171,9 +158,7 @@ onMounted(() => {
 
       <!-- Today's events -->
       <section v-if="calendarStore.todaysEvents.length > 0">
-        <h3
-          class="text-[0.7rem] uppercase tracking-wider font-semibold text-fg-muted mb-2"
-        >
+        <h3 class="text-[0.7rem] uppercase tracking-wider font-semibold text-fg-muted mb-2">
           Today
         </h3>
         <div class="space-y-2">
@@ -218,9 +203,7 @@ onMounted(() => {
       </section>
 
       <section v-if="calendarStore.tomorrowsEvents.length > 0">
-        <h3
-          class="text-[0.7rem] uppercase tracking-wider font-semibold text-fg-muted mb-2"
-        >
+        <h3 class="text-[0.7rem] uppercase tracking-wider font-semibold text-fg-muted mb-2">
           Tomorrow
         </h3>
         <div class="space-y-2">
@@ -262,9 +245,7 @@ onMounted(() => {
       </section>
 
       <section v-if="calendarStore.upcomingEvents.length > 0">
-        <h3
-          class="text-[0.7rem] uppercase tracking-wider font-semibold text-fg-muted mb-2"
-        >
+        <h3 class="text-[0.7rem] uppercase tracking-wider font-semibold text-fg-muted mb-2">
           This week
         </h3>
         <div class="space-y-2">

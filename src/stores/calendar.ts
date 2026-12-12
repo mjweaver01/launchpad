@@ -1,3 +1,4 @@
+import { eventStart } from '@/utils/date';
 import { defineStore } from 'pinia';
 import { ref, computed } from 'vue';
 import type { CalendarData, CalendarEvent, GoogleAuthState, CacheEntry } from './types';
@@ -54,15 +55,19 @@ export const useCalendarStore = defineStore('calendar', () => {
 
     const now = new Date();
     const nextWeek = new Date(now.getTime() + 7 * 24 * 60 * 60 * 1000);
+    const startOfToday = new Date(now.getFullYear(), now.getMonth(), now.getDate());
 
     return calendarCache.value.data.events
       .filter(event => {
-        const eventDate = new Date(event.start.dateTime || event.start.date || '');
-        return eventDate >= now && eventDate <= nextWeek;
+        const eventDate = eventStart(event.start);
+        // An all-day event starts at midnight, so today's would already be
+        // "past"; count it from the start of today instead.
+        const from = event.start.dateTime ? now : startOfToday;
+        return eventDate >= from && eventDate <= nextWeek;
       })
       .sort((a, b) => {
-        const dateA = new Date(a.start.dateTime || a.start.date || '');
-        const dateB = new Date(b.start.dateTime || b.start.date || '');
+        const dateA = eventStart(a.start);
+        const dateB = eventStart(b.start);
         return dateA.getTime() - dateB.getTime();
       })
       .slice(0, 5); // Show next 5 events
@@ -77,12 +82,12 @@ export const useCalendarStore = defineStore('calendar', () => {
 
     return calendarCache.value.data.events
       .filter(event => {
-        const eventDate = new Date(event.start.dateTime || event.start.date || '');
+        const eventDate = eventStart(event.start);
         return eventDate >= startOfDay && eventDate < endOfDay;
       })
       .sort((a, b) => {
-        const dateA = new Date(a.start.dateTime || a.start.date || '');
-        const dateB = new Date(b.start.dateTime || b.start.date || '');
+        const dateA = eventStart(a.start);
+        const dateB = eventStart(b.start);
         return dateA.getTime() - dateB.getTime();
       });
   });
@@ -97,12 +102,12 @@ export const useCalendarStore = defineStore('calendar', () => {
 
     return calendarCache.value.data.events
       .filter(event => {
-        const eventDate = new Date(event.start.dateTime || event.start.date || '');
+        const eventDate = eventStart(event.start);
         return eventDate >= startOfDay && eventDate < endOfDay;
       })
       .sort((a, b) => {
-        const dateA = new Date(a.start.dateTime || a.start.date || '');
-        const dateB = new Date(b.start.dateTime || b.start.date || '');
+        const dateA = eventStart(a.start);
+        const dateB = eventStart(b.start);
         return dateA.getTime() - dateB.getTime();
       });
   });

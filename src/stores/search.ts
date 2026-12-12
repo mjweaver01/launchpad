@@ -1,3 +1,4 @@
+import { localDateKey } from '@/utils/date';
 import { defineStore } from 'pinia';
 import { ref, computed } from 'vue';
 import type { SearchResult, SearchHistory, CacheEntry } from './types';
@@ -54,7 +55,7 @@ export const useSearchStore = defineStore('search', () => {
         headers: {
           'Content-Type': 'application/json',
         },
-        body: JSON.stringify({ query }),
+        body: JSON.stringify({ query, localDate: localDateKey() }),
       });
 
       if (!response.ok) {

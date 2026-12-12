@@ -1,3 +1,4 @@
+import { localDateKey } from '@/utils/date';
 import { ref, computed } from 'vue';
 import { useWidgetSettingsStore } from '../stores/widgetSettings';
 import type { WaterReminderData, WaterReminder, WaterReminderSettings } from '../stores/types';
@@ -67,7 +68,7 @@ export function useWaterReminderInstance(widgetId: string) {
   };
 
   const resetDailyProgress = () => {
-    const today = new Date().toISOString().split('T')[0];
+    const today = localDateKey();
     data.value.reminders = generateReminders(data.value.settings);
     data.value.lastResetDate = today;
     persist();
@@ -77,7 +78,7 @@ export function useWaterReminderInstance(widgetId: string) {
     const stored = widgetSettingsStore.getWaterReminderData(widgetId);
     if (stored) {
       data.value = stored;
-      const today = new Date().toISOString().split('T')[0];
+      const today = localDateKey();
       if (data.value.lastResetDate !== today) {
         resetDailyProgress();
       }
@@ -96,7 +97,7 @@ export function useWaterReminderInstance(widgetId: string) {
 
     data.value.settings = updatedSettings;
 
-    const today = new Date().toISOString().split('T')[0];
+    const today = localDateKey();
     data.value.reminders = generateReminders(updatedSettings);
     data.value.lastResetDate = today;
 
@@ -122,7 +123,7 @@ export function useWaterReminderInstance(widgetId: string) {
   };
 
   const todayCompletedOunces = computed(() => {
-    const today = new Date().toISOString().split('T')[0];
+    const today = localDateKey();
     if (data.value.lastResetDate !== today) return 0;
     return data.value.reminders
       .filter(reminder => reminder.completed)
