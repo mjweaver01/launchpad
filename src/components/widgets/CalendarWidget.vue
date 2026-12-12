@@ -26,13 +26,9 @@ const loadCalendar = async () => {
   }
 };
 
-const signInWithGoogle = () => {
-  try {
-    calendarStore.signInWithGoogle();
-  } catch (err) {
-    console.error('Error during Google sign-in:', err);
-  }
-};
+const openLabel = computed(() =>
+  calendarStore.provider === 'microsoft' ? 'Open in Outlook' : 'Open in Google Calendar'
+);
 
 const refreshCalendar = () => calendarStore.refresh();
 const retryLoadCalendar = () => calendarStore.refresh().catch(() => {});
@@ -120,14 +116,26 @@ watch(clock, () => loadCalendar());
       >
         <Calendar class="h-6 w-6" />
       </div>
-      <h3 class="text-sm font-semibold text-fg mb-1">Connect Google Calendar</h3>
+      <h3 class="text-sm font-semibold text-fg mb-1">Connect your calendar</h3>
       <p class="text-sm text-fg-muted max-w-sm mx-auto leading-relaxed mb-5">
         See your events for today, tomorrow and this week.
       </p>
-      <UiButton variant="primary" :disabled="calendarStore.authLoading" @click="signInWithGoogle">
-        <Spinner v-if="calendarStore.authLoading" :size="14" />
-        {{ calendarStore.authLoading ? 'Connecting…' : 'Sign in with Google' }}
-      </UiButton>
+      <div class="flex flex-wrap justify-center gap-2">
+        <UiButton
+          v-for="option in calendarStore.availableProviders"
+          :key="option.id"
+          variant="primary"
+          :disabled="calendarStore.authLoading"
+          @click="calendarStore.signIn(option.id)"
+        >
+          <Spinner v-if="calendarStore.authLoading" :size="14" />
+          {{ calendarStore.authLoading ? 'Connecting…' : `Sign in with ${option.label}` }}
+        </UiButton>
+      </div>
+      <p v-if="calendarStore.availableProviders.length === 0" class="text-sm text-fg-muted">
+        No calendar sign-in is set up. Add a Google or Microsoft client ID to <code>.env</code>.
+      </p>
+      <p v-if="calendarStore.error" class="text-sm text-danger mt-3">{{ calendarStore.error }}</p>
     </div>
 
     <div v-else-if="calendarStore.loading && !hasEvents" class="text-center py-8">
@@ -198,8 +206,8 @@ watch(clock, () => loadCalendar());
                   target="_blank"
                   rel="noopener noreferrer"
                   class="ui-icon-btn"
-                  title="Open in Google Calendar"
-                  aria-label="Open in Google Calendar"
+                  :title="openLabel"
+                  :aria-label="openLabel"
                 >
                   <ExternalLink />
                 </a>
@@ -241,8 +249,8 @@ watch(clock, () => loadCalendar());
                 target="_blank"
                 rel="noopener noreferrer"
                 class="ui-icon-btn shrink-0"
-                title="Open in Google Calendar"
-                aria-label="Open in Google Calendar"
+                :title="openLabel"
+                :aria-label="openLabel"
               >
                 <ExternalLink />
               </a>

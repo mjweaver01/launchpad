@@ -31,7 +31,7 @@ export const eventStart = (start: { dateTime?: string; date?: string }): Date =>
 };
 
 /**
- * End of a calendar event as a Date. For all-day events Google gives the day
+ * End of a calendar event as a Date. For all-day events the calendar gives the day
  * after the last day, so this is the first moment the event is over.
  */
 export const eventEnd = (event: {
@@ -44,4 +44,18 @@ export const eventEnd = (event: {
   const start = eventStart(event.start);
   if (event.start.date) start.setDate(start.getDate() + 1);
   return start;
+};
+
+/**
+ * How long ago a timestamp was, in a few characters: "now", "12m", "3h",
+ * then the date ("Dec 3") from a day on.
+ */
+export const timeAgo = (iso: string, now: number = Date.now()): string => {
+  const then = new Date(iso);
+  const minutes = Math.floor((now - then.getTime()) / 60_000);
+  if (Number.isNaN(minutes)) return '';
+  if (minutes < 1) return 'now';
+  if (minutes < 60) return `${minutes}m`;
+  if (minutes < 24 * 60) return `${Math.floor(minutes / 60)}h`;
+  return then.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
 };

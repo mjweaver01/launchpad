@@ -57,6 +57,7 @@ export const handler: Handler = async event => {
           end: event.end,
           location: event.location,
           htmlLink: event.htmlLink,
+          joinUrl: event.hangoutLink || undefined,
           created: event.created,
           updated: event.updated,
           creator: event.creator,

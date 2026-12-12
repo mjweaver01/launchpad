@@ -1,6 +1,6 @@
 import { createRouter, createWebHistory, RouteRecordRaw } from 'vue-router';
 import Home from './pages/Home.vue';
-import GoogleCallback from './pages/GoogleCallback.vue';
+import AuthCallback from './pages/AuthCallback.vue';
 import Widget from './pages/Widget.vue';
 import FullScreen from './pages/FullScreen.vue';
 import { readRememberedFullScreen } from './stores/fullScreen';
@@ -30,7 +30,14 @@ export const routes: Array<RouteRecordRaw> = [
   {
     path: '/auth/google/callback',
     name: 'GoogleCallback',
-    component: GoogleCallback,
+    component: AuthCallback,
+    props: { provider: 'google' },
+  },
+  {
+    path: '/auth/microsoft/callback',
+    name: 'MicrosoftCallback',
+    component: AuthCallback,
+    props: { provider: 'microsoft' },
   },
 ];
 

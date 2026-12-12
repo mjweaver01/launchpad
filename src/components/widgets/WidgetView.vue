@@ -8,6 +8,11 @@ import TodoWidget from './TodoWidget.vue';
 import SearchWidget from './SearchWidget.vue';
 import CalendarWidget from './CalendarWidget.vue';
 import WaterReminderWidget from './WaterReminderWidget.vue';
+import NextMeetingWidget from './NextMeetingWidget.vue';
+import MessagesWidget from './MessagesWidget.vue';
+import MailWidget from './MailWidget.vue';
+import MicrosoftTodoWidget from './MicrosoftTodoWidget.vue';
+import PresenceWidget from './PresenceWidget.vue';
 
 /** Renders the component for a widget instance (dashboard and full screen). */
 const props = defineProps<{ widget: Widget }>();
@@ -20,6 +25,11 @@ const COMPONENTS: Record<string, Component> = {
   SearchWidget,
   CalendarWidget,
   WaterReminderWidget,
+  NextMeetingWidget,
+  MessagesWidget,
+  MailWidget,
+  MicrosoftTodoWidget,
+  PresenceWidget,
 };
 
 // Widgets with per-instance settings need their instance id.

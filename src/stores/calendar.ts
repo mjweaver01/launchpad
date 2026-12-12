@@ -2,19 +2,50 @@ import { eventStart, eventEnd } from '@/utils/date';
 import { useNow } from '@/composables/useNow';
 import { defineStore } from 'pinia';
 import { ref, computed } from 'vue';
-import type { CalendarData, CalendarEvent, GoogleAuthState, CacheEntry } from './types';
+import type {
+  CalendarData,
+  CalendarEvent,
+  CalendarAuthState,
+  CalendarProvider,
+  CacheEntry,
+} from './types';
 import { CALENDAR_CACHE_DURATION } from './types';
 import { CacheStorage } from './storage';
 
 const CALENDAR_CACHE_KEY = 'calendar_data';
-const GOOGLE_AUTH_CACHE_KEY = 'google_auth_state';
+// Holds the sign-in for either provider; the key predates Microsoft sign-in.
+const AUTH_CACHE_KEY = 'google_auth_state';
+const MICROSOFT_OAUTH_STATE_KEY = 'microsoft_oauth_state';
+const MICROSOFT_BASE_SCOPES = ['offline_access', 'User.Read', 'Calendars.Read'];
+
+/** "https://graph.microsoft.com/Mail.Read" and "Mail.Read" are the same permission. */
+const scopeKey = (scope: string) =>
+  scope.replace(/^https:\/\/graph\.microsoft\.com\//i, '').toLowerCase();
+
+const parseScopes = (scope: unknown): string[] | undefined =>
+  typeof scope === 'string' && scope.trim() ? scope.trim().split(/\s+/) : undefined;
+
+const PROVIDER_LABELS: Record<CalendarProvider, string> = {
+  google: 'Google',
+  microsoft: 'Microsoft',
+};
+
+const CLIENT_IDS: Record<CalendarProvider, string | undefined> = {
+  google: import.meta.env.VITE_GOOGLE_CLIENT_ID,
+  microsoft: import.meta.env.VITE_MICROSOFT_CLIENT_ID,
+};
+
+const EVENTS_FUNCTIONS: Record<CalendarProvider, string> = {
+  google: 'calendar-events',
+  microsoft: 'microsoft-calendar-events',
+};
 // The sign-in is kept for a year: the refresh token outlives the one-hour
 // access token, and storage drops entries once they expire.
 const AUTH_STORAGE_DURATION = 365 * 24 * 60 * 60 * 1000;
 // After a failed load, wait this long before trying again on our own
 const RETRY_DELAY = 5 * 60 * 1000;
 
-/** Google rejected the refresh token: the user has to sign in again. */
+/** The provider rejected the refresh token: the user has to sign in again. */
 class SignInExpiredError extends Error {
   constructor() {
     super('Calendar sign-in expired. Please connect again.');
@@ -24,7 +55,7 @@ class SignInExpiredError extends Error {
 export const useCalendarStore = defineStore('calendar', () => {
   // State
   const calendarCache = ref<CacheEntry<CalendarData> | null>(null);
-  const authState = ref<GoogleAuthState>({
+  const authState = ref<CalendarAuthState>({
     accessToken: null,
     refreshToken: null,
     expiresAt: null,
@@ -36,11 +67,12 @@ export const useCalendarStore = defineStore('calendar', () => {
   const authLoading = ref(false);
   const clock = useNow();
   let lastLoadAttempt = 0;
+  let refreshInFlight: Promise<unknown> | null = null;
 
   // Initialize from localStorage on store creation
   const initializeFromStorage = () => {
     const storedCalendar = CacheStorage.get<CalendarData>(CALENDAR_CACHE_KEY);
-    const storedAuthEntry = CacheStorage.get<GoogleAuthState>(GOOGLE_AUTH_CACHE_KEY);
+    const storedAuthEntry = CacheStorage.get<CalendarAuthState>(AUTH_CACHE_KEY);
 
     if (storedCalendar) {
       calendarCache.value = storedCalendar;
@@ -49,6 +81,15 @@ export const useCalendarStore = defineStore('calendar', () => {
     if (storedAuthEntry) {
       authState.value = storedAuthEntry.data;
     }
+  };
+
+  const saveAuthState = () => {
+    const authEntry: CacheEntry<CalendarAuthState> = {
+      data: authState.value,
+      timestamp: Date.now(),
+      expiresAt: Date.now() + AUTH_STORAGE_DURATION,
+    };
+    CacheStorage.set(AUTH_CACHE_KEY, authEntry);
   };
 
   // Computed
@@ -72,6 +113,21 @@ export const useCalendarStore = defineStore('calendar', () => {
 
   /** Signed in: a usable access token, or a refresh token to get a new one. */
   const isSignedIn = computed(() => !!authState.value.refreshToken || isAuthenticated.value);
+
+  const provider = computed<CalendarProvider>(() => authState.value.provider ?? 'google');
+  const providerLabel = computed(() => PROVIDER_LABELS[provider.value]);
+
+  /** Whether the signed-in Microsoft account has allowed all of these Graph permissions. */
+  const hasScopes = (scopes: string[]) => {
+    if (provider.value !== 'microsoft' || !isSignedIn.value) return false;
+    const granted = new Set((authState.value.scopes ?? []).map(scopeKey));
+    return scopes.every(scope => granted.has(scopeKey(scope)));
+  };
+
+  /** Providers with a client ID configured, so their sign-in can work. */
+  const availableProviders = (Object.keys(CLIENT_IDS) as CalendarProvider[])
+    .filter(id => !!CLIENT_IDS[id])
+    .map(id => ({ id, label: PROVIDER_LABELS[id] }));
 
   /** Whether an event overlaps the local day starting at `startOfDay`. */
   const isOnDay = (event: CalendarEvent, startOfDay: Date) => {
@@ -160,12 +216,60 @@ export const useCalendarStore = defineStore('calendar', () => {
     return authUrl.toString();
   };
 
-  const handleAuthCallback = async (code: string) => {
+  const initiateMicrosoftAuth = (extraScopes: string[] = []): string => {
+    const clientId = import.meta.env.VITE_MICROSOFT_CLIENT_ID;
+
+    if (!clientId) {
+      const errorMsg = 'Microsoft Client ID not configured';
+      console.error(errorMsg);
+      throw new Error(errorMsg);
+    }
+
+    // Checked when Microsoft sends the browser back, so a sign-in that this
+    // page did not start is refused.
+    const state = crypto.randomUUID();
+    sessionStorage.setItem(MICROSOFT_OAUTH_STATE_KEY, state);
+
+    const tenant = import.meta.env.VITE_MICROSOFT_TENANT_ID || 'common';
+    const authUrl = new URL(`https://login.microsoftonline.com/${tenant}/oauth2/v2.0/authorize`);
+    authUrl.searchParams.set('client_id', clientId);
+    authUrl.searchParams.set('redirect_uri', `${window.location.origin}/auth/microsoft/callback`);
+    authUrl.searchParams.set('response_type', 'code');
+    authUrl.searchParams.set('response_mode', 'query');
+    // Ask again for what was already allowed, or the new sign-in would lose it
+    const alreadyGranted =
+      provider.value === 'microsoft' && isSignedIn.value ? (authState.value.scopes ?? []) : [];
+    const scopes = new Map<string, string>();
+    for (const scope of [...MICROSOFT_BASE_SCOPES, ...alreadyGranted, ...extraScopes]) {
+      if (!scopes.has(scopeKey(scope))) scopes.set(scopeKey(scope), scope);
+    }
+    authUrl.searchParams.set('scope', [...scopes.values()].join(' '));
+    authUrl.searchParams.set('state', state);
+    if (alreadyGranted.length && authState.value.userInfo?.email) {
+      // Adding a permission to the account already in use
+      authUrl.searchParams.set('login_hint', authState.value.userInfo.email);
+    } else {
+      // Offer the account list: the browser may be signed in to a personal
+      // account when the work one is wanted.
+      authUrl.searchParams.set('prompt', 'select_account');
+    }
+
+    return authUrl.toString();
+  };
+
+  /** True when `state` is the one the last Microsoft sign-in was started with. Usable once. */
+  const consumeMicrosoftAuthState = (state: string | undefined): boolean => {
+    const expected = sessionStorage.getItem(MICROSOFT_OAUTH_STATE_KEY);
+    sessionStorage.removeItem(MICROSOFT_OAUTH_STATE_KEY);
+    return !!expected && expected === state;
+  };
+
+  const handleAuthCallback = async (code: string, authProvider: CalendarProvider = 'google') => {
     authLoading.value = true;
     error.value = '';
 
     try {
-      const response = await fetch('/.netlify/functions/google-auth', {
+      const response = await fetch(`/.netlify/functions/${authProvider}-auth`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
@@ -180,20 +284,20 @@ export const useCalendarStore = defineStore('calendar', () => {
 
       const authData = await response.json();
 
+      // Events cached from another account must not show under this one
+      clearCache();
+      lastLoadAttempt = 0;
+
       authState.value = {
+        provider: authProvider,
         accessToken: authData.access_token,
         refreshToken: authData.refresh_token,
         expiresAt: Date.now() + authData.expires_in * 1000,
+        scopes: parseScopes(authData.scope),
         userInfo: authData.userInfo,
       };
 
-      // Save auth state to localStorage
-      const authEntry: CacheEntry<GoogleAuthState> = {
-        data: authState.value,
-        timestamp: Date.now(),
-        expiresAt: Date.now() + AUTH_STORAGE_DURATION,
-      };
-      CacheStorage.set(GOOGLE_AUTH_CACHE_KEY, authEntry);
+      saveAuthState();
 
       return authData;
     } catch (err) {
@@ -210,7 +314,7 @@ export const useCalendarStore = defineStore('calendar', () => {
     }
 
     try {
-      const response = await fetch('/.netlify/functions/google-refresh', {
+      const response = await fetch(`/.netlify/functions/${provider.value}-refresh`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
@@ -231,37 +335,42 @@ export const useCalendarStore = defineStore('calendar', () => {
 
       authState.value.accessToken = tokenData.access_token;
       authState.value.expiresAt = Date.now() + tokenData.expires_in * 1000;
+      // Microsoft sends a new refresh token each time and retires the old one
+      if (tokenData.refresh_token) authState.value.refreshToken = tokenData.refresh_token;
+      const scopes = parseScopes(tokenData.scope);
+      if (scopes) authState.value.scopes = scopes;
 
-      // Update localStorage
-      const updatedAuthEntry: CacheEntry<GoogleAuthState> = {
-        data: authState.value,
-        timestamp: Date.now(),
-        expiresAt: Date.now() + AUTH_STORAGE_DURATION,
-      };
-      CacheStorage.set(GOOGLE_AUTH_CACHE_KEY, updatedAuthEntry);
+      saveAuthState();
 
       return tokenData;
     } catch (err) {
-      // Sign out only when Google rejected the refresh token. A network
+      // Sign out only when the provider rejected the refresh token. A network
       // blip or outage keeps the sign-in so the next refresh can try again.
       if (err instanceof SignInExpiredError) logout();
       throw err;
     }
   };
 
-  const fetchCalendarEvents = async (): Promise<CalendarData> => {
+  /** A usable access token, refreshed first when the current one has expired. */
+  const getAccessToken = async (): Promise<string> => {
     if (!hasValidAccessToken()) {
-      // Try to refresh token if we have one
-      if (authState.value.refreshToken) {
-        await refreshAccessToken();
-      } else {
-        throw new Error('Not authenticated');
-      }
+      if (!authState.value.refreshToken) throw new Error('Not authenticated');
+      // One refresh at a time: several widgets ask at once, and Microsoft
+      // retires a refresh token once it has been used.
+      refreshInFlight ??= refreshAccessToken().finally(() => {
+        refreshInFlight = null;
+      });
+      await refreshInFlight;
     }
+    return authState.value.accessToken as string;
+  };
 
-    const response = await fetch('/.netlify/functions/calendar-events', {
+  const fetchCalendarEvents = async (): Promise<CalendarData> => {
+    const accessToken = await getAccessToken();
+
+    const response = await fetch(`/.netlify/functions/${EVENTS_FUNCTIONS[provider.value]}`, {
       headers: {
-        Authorization: `Bearer ${authState.value.accessToken}`,
+        Authorization: `Bearer ${accessToken}`,
       },
     });
 
@@ -320,13 +429,15 @@ export const useCalendarStore = defineStore('calendar', () => {
     }
   };
 
-  const signInWithGoogle = () => {
+  /** `extraScopes`: more Microsoft Graph permissions to ask for, on top of those already allowed. */
+  const signIn = (authProvider: CalendarProvider, extraScopes: string[] = []) => {
     try {
-      const authUrl = initiateGoogleAuth();
+      const authUrl =
+        authProvider === 'microsoft' ? initiateMicrosoftAuth(extraScopes) : initiateGoogleAuth();
       window.location.href = authUrl;
     } catch (err) {
       const errorMsg = err instanceof Error ? err.message : 'Failed to initiate authentication';
-      console.error('Error in signInWithGoogle:', errorMsg);
+      console.error('Error starting sign-in:', errorMsg);
       error.value = errorMsg;
     }
   };
@@ -340,7 +451,7 @@ export const useCalendarStore = defineStore('calendar', () => {
     };
     calendarCache.value = null;
 
-    CacheStorage.remove(GOOGLE_AUTH_CACHE_KEY);
+    CacheStorage.remove(AUTH_CACHE_KEY);
     CacheStorage.remove(CALENDAR_CACHE_KEY);
   };
 
@@ -365,14 +476,20 @@ export const useCalendarStore = defineStore('calendar', () => {
     isCalendarCacheValid,
     isAuthenticated,
     isSignedIn,
+    provider,
+    providerLabel,
+    availableProviders,
     upcomingEvents,
     todaysEvents,
     tomorrowsEvents,
 
     // Actions
     loadCalendar,
-    signInWithGoogle,
+    signIn,
+    hasScopes,
+    getAccessToken,
     handleAuthCallback,
+    consumeMicrosoftAuthState,
     logout,
     refresh,
     clearCache,

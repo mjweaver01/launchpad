@@ -9,10 +9,17 @@ A personal dashboard built with Vue 3 and Netlify Functions. Widgets can be show
 - Time: digital, flip or analog clock
 - Weather: current conditions, hourly forecast and a map of your location
 - News: US top headlines by category
-- Calendar: today, tomorrow and the coming week from Google Calendar
+- Calendar: today, tomorrow and the coming week from Google Calendar or a Microsoft (Outlook / Teams) calendar
 - Tasks: a to-do list kept in the browser
 - AI Search: answers from a web search through the OpenAI API
 - Water Reminder: a daily drinking schedule based on your weight
+- Next Meeting: the meeting you are in or the next one, with a button to join its Teams or Meet call
+- Messages: recent Teams chats, unread ones marked
+- Mail: unread count and the latest messages in the Outlook inbox
+- Microsoft To Do: open tasks from your default list, which you can add to and tick off
+- Status: the status Teams is showing for you
+
+The last five start hidden; switch them on under Widgets on the dashboard. Messages, Mail, Microsoft To Do and Status need a Microsoft account.
 
 Full screen mode shows the visible widgets without the header and keeps the screen awake, for a phone or tablet left on a stand. The theme can switch between light, dark and a red-filtered night mode by time of day or by sunrise and sunset.
 
@@ -40,7 +47,22 @@ Each widget needs its own keys in `.env`. A widget without its keys shows an err
 | `OPENAI_API_KEY` | AI Search |
 | `OPENAI_MODEL` | AI Search. Optional, defaults to `gpt-4o-mini` |
 | `VITE_GOOGLE_MAPS_API_KEY` | Weather map and place names. Without it there is no map, and place names come from free geocoders |
-| `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `VITE_GOOGLE_CLIENT_ID` | Calendar sign-in. The two client ID variables hold the same value |
+| `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `VITE_GOOGLE_CLIENT_ID` | Calendar sign-in with Google. The two client ID variables hold the same value |
+| `MICROSOFT_CLIENT_ID`, `MICROSOFT_CLIENT_SECRET`, `VITE_MICROSOFT_CLIENT_ID` | Calendar sign-in with Microsoft (see below). The two client ID variables hold the same value |
+| `VITE_MICROSOFT_TENANT_ID` | Optional, defaults to `common`. Set it to the directory (tenant) ID when the app is registered for one organization only |
+
+The Calendar widget shows a sign-in button for each provider that has a client ID. One account is connected at a time.
+
+### Microsoft sign-in
+
+Register an app in the [Microsoft Entra admin center](https://entra.microsoft.com) under App registrations:
+
+1. Add a **Web** redirect URI for each place the app runs: `http://localhost:7410/auth/microsoft/callback` and `https://<your-site>/auth/microsoft/callback`.
+2. Under API permissions, add the delegated Microsoft Graph permissions `User.Read`, `Calendars.Read` and `offline_access`.
+   The Messages, Mail, Microsoft To Do and Status widgets each ask for one more when first used: `Chat.Read`, `Mail.Read`, `Tasks.ReadWrite` and `Presence.Read`. Add the ones you want here too.
+3. Under Certificates & secrets, create a client secret. Its value is `MICROSOFT_CLIENT_SECRET`; the Application (client) ID goes in the other two variables.
+
+A work account can only sign in if its organization allows the app. Registering the app inside the work tenant (single tenant, with `VITE_MICROSOFT_TENANT_ID` set to that tenant's ID) is the most likely to work; an app registered elsewhere usually needs an administrator's approval.
 
 ## Scripts
 

@@ -109,6 +109,8 @@ export interface CalendarEvent {
   };
   location?: string;
   htmlLink: string;
+  /** Link that joins the event's Teams or Meet call, when it has one. */
+  joinUrl?: string;
   created: string;
   updated: string;
   creator?: {
@@ -129,11 +131,19 @@ export interface CalendarData {
   nextSyncToken?: string;
 }
 
-export interface GoogleAuthState {
+export type CalendarProvider = 'google' | 'microsoft';
+
+export interface CalendarAuthState {
+  /** Which account type is signed in. Sign-ins saved before Microsoft was added have none and are Google. */
+  provider?: CalendarProvider;
   accessToken: string | null;
   refreshToken: string | null;
   expiresAt: number | null;
+  /** Microsoft only: the Graph permissions the user has allowed so far. */
+  scopes?: string[];
   userInfo: {
+    /** Microsoft only: the user's directory ID. */
+    id?: string;
     email: string;
     name: string;
     picture?: string;

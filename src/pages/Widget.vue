@@ -9,6 +9,11 @@ import TodoWidget from '../components/widgets/TodoWidget.vue';
 import SearchWidget from '../components/widgets/SearchWidget.vue';
 import TimeWidget from '../components/widgets/TimeWidget.vue';
 import WaterReminderWidget from '../components/widgets/WaterReminderWidget.vue';
+import NextMeetingWidget from '../components/widgets/NextMeetingWidget.vue';
+import MessagesWidget from '../components/widgets/MessagesWidget.vue';
+import MailWidget from '../components/widgets/MailWidget.vue';
+import MicrosoftTodoWidget from '../components/widgets/MicrosoftTodoWidget.vue';
+import PresenceWidget from '../components/widgets/PresenceWidget.vue';
 import EmptyState from '../components/ui/EmptyState.vue';
 
 const route = useRoute();
@@ -22,6 +27,11 @@ const widgetMap = {
   time: TimeWidget,
   water: WaterReminderWidget,
   'water-reminder': WaterReminderWidget,
+  'next-meeting': NextMeetingWidget,
+  messages: MessagesWidget,
+  mail: MailWidget,
+  'microsoft-todo': MicrosoftTodoWidget,
+  presence: PresenceWidget,
 };
 
 const availableWidgets = Object.keys(widgetMap);

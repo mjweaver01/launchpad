@@ -31,6 +31,8 @@ const DEFAULT_COL_SPAN = 2;
 const DEFAULT_ROW_SPANS: Record<string, number> = {
   TimeWidget: 4,
   SearchWidget: 6,
+  NextMeetingWidget: 4,
+  PresenceWidget: 4,
 };
 const FALLBACK_ROW_SPAN = 7;
 
@@ -78,6 +80,25 @@ export const useWidgetStore = defineStore('widgets', () => {
       order: 6,
       visible: true,
     },
+    // Added later and hidden until switched on, so they do not appear unasked
+    // on a dashboard or full screen that is already arranged.
+    {
+      id: 'next-meeting',
+      name: 'Next Meeting',
+      component: 'NextMeetingWidget',
+      order: 7,
+      visible: false,
+    },
+    { id: 'messages', name: 'Messages', component: 'MessagesWidget', order: 8, visible: false },
+    { id: 'mail', name: 'Mail', component: 'MailWidget', order: 9, visible: false },
+    {
+      id: 'microsoft-todo',
+      name: 'Microsoft To Do',
+      component: 'MicrosoftTodoWidget',
+      order: 10,
+      visible: false,
+    },
+    { id: 'presence', name: 'Status', component: 'PresenceWidget', order: 11, visible: false },
   ];
 
   // Reactive state
