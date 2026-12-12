@@ -405,12 +405,22 @@ onUnmounted(() => {
   }
 }
 
+/* Three or more widgets: a grid that scrolls. Rows keep a minimum height
+   (never more than the screen) and stretch to fill when there are few; with
+   plain 1fr rows, seven widgets were squeezed into strips 140px tall.
+   Columns match the dashboard: one on phones, two on tablets, three from
+   1100px, so a widget is never narrower than about 340px. */
 .fs-layout-grid {
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  grid-auto-rows: minmax(0, 1fr);
+  grid-template-columns: minmax(0, 1fr);
+  grid-auto-rows: minmax(min(22rem, 100%), 1fr);
   overflow-y: auto;
 }
-@media (min-width: 1024px) {
+@media (min-width: 700px) {
+  .fs-layout-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (min-width: 1100px) {
   .fs-layout-grid {
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }
