@@ -37,6 +37,20 @@ export default defineConfig({
             sizes: '512x512',
             type: 'image/png',
           },
+          // Maskable: colour to every edge with the rocket in the central safe
+          // zone, so Android can crop the home screen icon to its own shape.
+          {
+            src: '/icon-maskable-192x192.png',
+            sizes: '192x192',
+            type: 'image/png',
+            purpose: 'maskable',
+          },
+          {
+            src: '/icon-maskable-512x512.png',
+            sizes: '512x512',
+            type: 'image/png',
+            purpose: 'maskable',
+          },
         ],
       },
     }),
