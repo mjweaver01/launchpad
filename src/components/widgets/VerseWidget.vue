@@ -13,12 +13,15 @@ import Spinner from '../ui/Spinner.vue';
 
 /**
  * A Bible verse for the day: one of the references below, chosen by the date,
- * with its text loaded from bible-api.com in a public-domain translation.
+ * with its text loaded from bible-api.com in a public-domain translation, or
+ * from Crossway's API in the ESV.
  */
 const props = withDefaults(defineProps<{ widgetId?: string }>(), { widgetId: 'verse' });
 
-// bible-api.com only carries translations that are free to share
+// bible-api.com only carries translations that are free to share. The ESV is
+// copyrighted and comes from Crossway's own API through the esv function.
 const TRANSLATIONS = [
+  { value: 'esv', label: 'English Standard Version' },
   { value: 'web', label: 'World English Bible' },
   { value: 'kjv', label: 'King James Version' },
   { value: 'asv', label: 'American Standard Version' },
@@ -129,6 +132,14 @@ const { data, loading, error, refresh } = usePolledData<Verse>({
   // The text of a verse does not change
   ttl: 7 * 24 * 60 * 60 * 1000,
   load: async () => {
+    if (options.value.translation === 'esv') {
+      const esv = await fetch(`/.netlify/functions/esv?q=${encodeURIComponent(reference.value)}`);
+      const body = await esv.json().catch(() => ({}));
+      if (!esv.ok) throw new Error(body.error || `Could not load the verse (HTTP ${esv.status})`);
+      // Crossway asks for the text to be marked as ESV wherever it is quoted
+      return { reference: body.reference, text: body.text, translation: 'ESV' };
+    }
+
     const response = await fetch(
       `https://bible-api.com/${encodeURIComponent(reference.value)}?translation=${options.value.translation}`
     );

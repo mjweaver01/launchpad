@@ -31,7 +31,7 @@ A personal dashboard built with Vue 3 and Netlify Functions. Widgets can be show
 
 Everything from Next Meeting down starts hidden; switch widgets on under Widgets on the dashboard. Messages, Mail, Microsoft To Do and Status need a Microsoft account.
 
-Markets and Scores read Yahoo Finance and ESPN feeds that need no key but are not official APIs, so they can stop working without notice. Verse loads its text from bible-api.com. GitHub asks for a personal access token, which is kept in the browser. Photo Frame keeps its photos in the browser too.
+Markets and Scores read Yahoo Finance and ESPN feeds that need no key but are not official APIs, so they can stop working without notice. Verse picks the day's verse from a fixed list of well-known references and loads its text from bible-api.com (or from Crossway's API for the ESV). GitHub asks for a personal access token, which is kept in the browser. Photo Frame keeps its photos in the browser too.
 
 Full screen mode shows the visible widgets without the header and keeps the screen awake, for a phone or tablet left on a stand. The theme can switch between light, dark and a red-filtered night mode by time of day or by sunrise and sunset.
 
@@ -59,6 +59,7 @@ Each widget needs its own keys in `.env`. A widget without its keys shows an err
 | `OPENAI_API_KEY` | AI Search |
 | `OPENAI_MODEL` | AI Search. Optional, defaults to `gpt-4o-mini` |
 | `VITE_GOOGLE_MAPS_API_KEY` | Weather map and place names. Without it there is no map, and place names come from free geocoders. Also Commute, which needs the Routes API switched on for the key |
+| `ESV_API_KEY` | Verse, for the ESV translation only. A free key from [api.esv.org](https://api.esv.org) for personal, non-commercial use; the other translations need no key |
 | `VITE_SPOTIFY_CLIENT_ID` | Now Playing. The client ID of an app from the [Spotify developer dashboard](https://developer.spotify.com/dashboard) with the redirect URI `https://<your-site>/auth/spotify/callback`. Spotify does not accept `localhost`: for local use register `http://127.0.0.1:7410/auth/spotify/callback` and open the app at that address |
 | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `VITE_GOOGLE_CLIENT_ID` | Calendar sign-in with Google. The two client ID variables hold the same value |
 | `MICROSOFT_CLIENT_ID`, `MICROSOFT_CLIENT_SECRET`, `VITE_MICROSOFT_CLIENT_ID` | Calendar sign-in with Microsoft (see below). The two client ID variables hold the same value |
