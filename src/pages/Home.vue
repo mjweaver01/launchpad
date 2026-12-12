@@ -18,7 +18,10 @@ const managedWidgets = computed(() => [
 
 const sizeStyle = (widget: (typeof widgetStore.widgets)[number]) => {
   const { colSpan, rowSpan } = getWidgetSize(widget);
-  return { '--col-span': colSpan, '--row-span': rowSpan };
+  // Tablet widths fit two widgets across at most: thirds and halves become
+  // halves, anything wider takes the full row.
+  const tabletColSpan = colSpan <= 3 ? 3 : 6;
+  return { '--col-span': colSpan, '--col-span-tablet': tabletColSpan, '--row-span': rowSpan };
 };
 </script>
 
@@ -140,8 +143,11 @@ const sizeStyle = (widget: (typeof widgetStore.widgets)[number]) => {
 </template>
 
 <style scoped>
-/* Phones: one column, natural heights. Desktop: a six-column grid with fixed
-   row steps; each widget spans its saved size (see the widget store). */
+/* Phones: one column, natural heights. From 768px: a six-column grid with
+   fixed row steps. Desktop (1100px up): each widget spans its saved size (see
+   the widget store). Tablet (768px to 1100px): a third of the row would be
+   about 240px, too narrow for a widget's contents, so widgets are half or
+   full width there. */
 .dashboard-grid {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
@@ -154,8 +160,13 @@ const sizeStyle = (widget: (typeof widgetStore.widgets)[number]) => {
     gap: 1.25rem;
   }
   .dashboard-grid > * {
-    grid-column: span var(--col-span) / span var(--col-span);
+    grid-column: span var(--col-span-tablet) / span var(--col-span-tablet);
     grid-row: span var(--row-span) / span var(--row-span);
+  }
+}
+@media (min-width: 1100px) {
+  .dashboard-grid > * {
+    grid-column: span var(--col-span) / span var(--col-span);
   }
 }
 
