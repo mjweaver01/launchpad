@@ -1,4 +1,5 @@
-import { eventStart } from '@/utils/date';
+import { eventStart, eventEnd } from '@/utils/date';
+import { useNow } from '@/composables/useNow';
 import { defineStore } from 'pinia';
 import { ref, computed } from 'vue';
 import type { CalendarData, CalendarEvent, GoogleAuthState, CacheEntry } from './types';
@@ -7,6 +8,18 @@ import { CacheStorage } from './storage';
 
 const CALENDAR_CACHE_KEY = 'calendar_data';
 const GOOGLE_AUTH_CACHE_KEY = 'google_auth_state';
+// The sign-in is kept for a year: the refresh token outlives the one-hour
+// access token, and storage drops entries once they expire.
+const AUTH_STORAGE_DURATION = 365 * 24 * 60 * 60 * 1000;
+// After a failed load, wait this long before trying again on our own
+const RETRY_DELAY = 5 * 60 * 1000;
+
+/** Google rejected the refresh token: the user has to sign in again. */
+class SignInExpiredError extends Error {
+  constructor() {
+    super('Calendar sign-in expired. Please connect again.');
+  }
+}
 
 export const useCalendarStore = defineStore('calendar', () => {
   // State
@@ -21,6 +34,8 @@ export const useCalendarStore = defineStore('calendar', () => {
   const loading = ref(false);
   const error = ref('');
   const authLoading = ref(false);
+  const clock = useNow();
+  let lastLoadAttempt = 0;
 
   // Initialize from localStorage on store creation
   const initializeFromStorage = () => {
@@ -42,18 +57,33 @@ export const useCalendarStore = defineStore('calendar', () => {
     return Date.now() < calendarCache.value.expiresAt;
   });
 
-  const isAuthenticated = computed(() => {
-    return !!(
+  /** The access token is present and not expired. */
+  const hasValidAccessToken = () =>
+    !!(
       authState.value.accessToken &&
       authState.value.expiresAt &&
-      Date.now() < authState.value.expiresAt
+      Date.now() < authState.value.expiresAt - 60_000
     );
+
+  const isAuthenticated = computed(() => {
+    void clock.value;
+    return hasValidAccessToken();
   });
+
+  /** Signed in: a usable access token, or a refresh token to get a new one. */
+  const isSignedIn = computed(() => !!authState.value.refreshToken || isAuthenticated.value);
+
+  /** Whether an event overlaps the local day starting at `startOfDay`. */
+  const isOnDay = (event: CalendarEvent, startOfDay: Date) => {
+    const endOfDay = new Date(startOfDay);
+    endOfDay.setDate(endOfDay.getDate() + 1);
+    return eventStart(event.start) < endOfDay && eventEnd(event) > startOfDay;
+  };
 
   const upcomingEvents = computed(() => {
     if (!calendarCache.value?.data.events) return [];
 
-    const now = new Date();
+    const now = new Date(clock.value);
     const nextWeek = new Date(now.getTime() + 7 * 24 * 60 * 60 * 1000);
     const startOfToday = new Date(now.getFullYear(), now.getMonth(), now.getDate());
 
@@ -76,15 +106,12 @@ export const useCalendarStore = defineStore('calendar', () => {
   const todaysEvents = computed(() => {
     if (!calendarCache.value?.data.events) return [];
 
-    const today = new Date();
+    const today = new Date(clock.value);
     const startOfDay = new Date(today.getFullYear(), today.getMonth(), today.getDate());
-    const endOfDay = new Date(today.getFullYear(), today.getMonth(), today.getDate() + 1);
 
+    // Overlap, not just "starts today", so multi-day events show on every day
     return calendarCache.value.data.events
-      .filter(event => {
-        const eventDate = eventStart(event.start);
-        return eventDate >= startOfDay && eventDate < endOfDay;
-      })
+      .filter(event => isOnDay(event, startOfDay))
       .sort((a, b) => {
         const dateA = eventStart(a.start);
         const dateB = eventStart(b.start);
@@ -95,16 +122,11 @@ export const useCalendarStore = defineStore('calendar', () => {
   const tomorrowsEvents = computed(() => {
     if (!calendarCache.value?.data.events) return [];
 
-    const tomorrow = new Date();
-    tomorrow.setDate(tomorrow.getDate() + 1);
-    const startOfDay = new Date(tomorrow.getFullYear(), tomorrow.getMonth(), tomorrow.getDate());
-    const endOfDay = new Date(tomorrow.getFullYear(), tomorrow.getMonth(), tomorrow.getDate() + 1);
+    const today = new Date(clock.value);
+    const startOfDay = new Date(today.getFullYear(), today.getMonth(), today.getDate() + 1);
 
     return calendarCache.value.data.events
-      .filter(event => {
-        const eventDate = eventStart(event.start);
-        return eventDate >= startOfDay && eventDate < endOfDay;
-      })
+      .filter(event => isOnDay(event, startOfDay))
       .sort((a, b) => {
         const dateA = eventStart(a.start);
         const dateB = eventStart(b.start);
@@ -173,7 +195,7 @@ export const useCalendarStore = defineStore('calendar', () => {
       const authEntry: CacheEntry<GoogleAuthState> = {
         data: authState.value,
         timestamp: Date.now(),
-        expiresAt: Date.now() + authData.expires_in * 1000,
+        expiresAt: Date.now() + AUTH_STORAGE_DURATION,
       };
       CacheStorage.set(GOOGLE_AUTH_CACHE_KEY, authEntry);
 
@@ -202,6 +224,9 @@ export const useCalendarStore = defineStore('calendar', () => {
         }),
       });
 
+      if (response.status === 401) {
+        throw new SignInExpiredError();
+      }
       if (!response.ok) {
         throw new Error('Failed to refresh token');
       }
@@ -215,20 +240,21 @@ export const useCalendarStore = defineStore('calendar', () => {
       const updatedAuthEntry: CacheEntry<GoogleAuthState> = {
         data: authState.value,
         timestamp: Date.now(),
-        expiresAt: Date.now() + tokenData.expires_in * 1000,
+        expiresAt: Date.now() + AUTH_STORAGE_DURATION,
       };
       CacheStorage.set(GOOGLE_AUTH_CACHE_KEY, updatedAuthEntry);
 
       return tokenData;
     } catch (err) {
-      // If refresh fails, clear auth state
-      logout();
+      // Sign out only when Google rejected the refresh token. A network
+      // blip or outage keeps the sign-in so the next refresh can try again.
+      if (err instanceof SignInExpiredError) logout();
       throw err;
     }
   };
 
   const fetchCalendarEvents = async (): Promise<CalendarData> => {
-    if (!isAuthenticated.value) {
+    if (!hasValidAccessToken()) {
       // Try to refresh token if we have one
       if (authState.value.refreshToken) {
         await refreshAccessToken();
@@ -257,10 +283,20 @@ export const useCalendarStore = defineStore('calendar', () => {
       initializeFromStorage();
     }
 
-    // Return cached data if valid and not forced refresh
-    if (!forceRefresh && isCalendarCacheValid.value && calendarCache.value) {
+    // Nothing to load until the user connects a calendar
+    if (!isSignedIn.value) return null;
+
+    // Return cached data if valid and not forced refresh.
+    // Date.now(), not the computed: that only re-evaluates when the cache changes.
+    if (!forceRefresh && calendarCache.value && Date.now() < calendarCache.value.expiresAt) {
       return calendarCache.value.data;
     }
+
+    // Automatic reloads back off after a failure; a forced one always goes
+    if (!forceRefresh && Date.now() - lastLoadAttempt < RETRY_DELAY) {
+      return calendarCache.value?.data ?? null;
+    }
+    lastLoadAttempt = Date.now();
 
     loading.value = true;
     error.value = '';
@@ -334,6 +370,7 @@ export const useCalendarStore = defineStore('calendar', () => {
     // Computed
     isCalendarCacheValid,
     isAuthenticated,
+    isSignedIn,
     upcomingEvents,
     todaysEvents,
     tomorrowsEvents,

@@ -150,12 +150,19 @@ export const useWeatherStore = defineStore('weather', () => {
         coordinatesCache.value = coordinatesEntry;
         CacheStorage.set(COORDINATES_CACHE_KEY, coordinatesEntry);
       } catch (err) {
-        error.value = err instanceof Error ? err.message : 'Failed to get location';
-        loading.value = false;
-        throw err;
+        // A refresh that can't get a new position (GPS timeout indoors, say)
+        // carries on with the last known one instead of failing.
+        if (coordinatesCache.value) {
+          coordinates = coordinatesCache.value.data;
+        } else {
+          error.value = err instanceof Error ? err.message : 'Failed to get location';
+          loading.value = false;
+          throw err;
+        }
       }
     }
 
+    loading.value = true;
     try {
       const weatherData = await fetchWeatherData(coordinates.lat, coordinates.lon);
 

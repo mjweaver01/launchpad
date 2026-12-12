@@ -1,13 +1,20 @@
 import { Handler } from '@netlify/functions';
+import { isCrossSiteRequest } from '../server/guard';
 import { search } from '../server/search';
 
 const handler: Handler = async (event, context) => {
-  // CORS headers
   const headers = {
-    'Access-Control-Allow-Origin': '*',
-    'Access-Control-Allow-Headers': 'Content-Type',
-    'Access-Control-Allow-Methods': 'GET, POST, OPTIONS',
+    'Content-Type': 'application/json',
   };
+
+  // Only this app's own pages may call this function
+  if (isCrossSiteRequest(event)) {
+    return {
+      statusCode: 403,
+      headers,
+      body: JSON.stringify({ error: 'Forbidden' }),
+    };
+  }
 
   // Handle preflight requests
   if (event.httpMethod === 'OPTIONS') {
@@ -39,6 +46,15 @@ const handler: Handler = async (event, context) => {
         statusCode: 400,
         headers,
         body: JSON.stringify({ error: 'Query is required' }),
+      };
+    }
+
+    // Each search is a paid model call; keep the prompt a sane size
+    if (typeof query !== 'string' || query.length > 500) {
+      return {
+        statusCode: 400,
+        headers,
+        body: JSON.stringify({ error: 'Query is too long' }),
       };
     }
 

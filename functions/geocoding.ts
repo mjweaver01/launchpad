@@ -1,4 +1,5 @@
 import { Handler } from '@netlify/functions';
+import { isCrossSiteRequest } from '../server/guard';
 
 interface GoogleGeocodingResult {
   formatted_address: string;
@@ -118,7 +119,9 @@ const reverseGeocode = async (lat: number, lon: number): Promise<LocationRespons
       const city = data.city || data.locality || '';
       const state = data.principalSubdivision || '';
       // Normalize "United States of America (the)" → "United States"
-      const country = (data.countryName || '').replace(' of America (the)', '').replace(' (the)', '');
+      const country = (data.countryName || '')
+        .replace(' of America (the)', '')
+        .replace(' (the)', '');
 
       if (city || state || country) {
         return {
@@ -184,12 +187,18 @@ const reverseGeocode = async (lat: number, lon: number): Promise<LocationRespons
 };
 
 const handler: Handler = async (event, context) => {
-  // CORS headers
   const headers = {
-    'Access-Control-Allow-Origin': '*',
-    'Access-Control-Allow-Headers': 'Content-Type',
-    'Access-Control-Allow-Methods': 'GET, POST, OPTIONS',
+    'Content-Type': 'application/json',
   };
+
+  // Only this app's own pages may call this function
+  if (isCrossSiteRequest(event)) {
+    return {
+      statusCode: 403,
+      headers,
+      body: JSON.stringify({ error: 'Forbidden' }),
+    };
+  }
 
   // Handle preflight requests
   if (event.httpMethod === 'OPTIONS') {

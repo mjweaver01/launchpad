@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { eventStart } from '@/utils/date';
-import { onMounted, computed } from 'vue';
+import { onMounted, computed, watch } from 'vue';
+import { useNow } from '@/composables/useNow';
 import { Calendar, RefreshCw, LogOut, MapPin, ExternalLink, CalendarDays } from 'lucide-vue-next';
 import { useCalendarStore } from '../../stores';
 import type { CalendarEvent } from '../../stores/types';
@@ -13,9 +14,10 @@ import ErrorState from '../ui/ErrorState.vue';
 import Spinner from '../ui/Spinner.vue';
 
 const calendarStore = useCalendarStore();
+const clock = useNow();
 
 const loadCalendar = async () => {
-  if (calendarStore.isAuthenticated) {
+  if (calendarStore.isSignedIn) {
     try {
       await calendarStore.loadCalendar();
     } catch (error) {
@@ -33,7 +35,7 @@ const signInWithGoogle = () => {
 };
 
 const refreshCalendar = () => calendarStore.refresh();
-const retryLoadCalendar = () => loadCalendar();
+const retryLoadCalendar = () => calendarStore.refresh().catch(() => {});
 const signOut = () => calendarStore.logout();
 
 const formatEventTime = (event: CalendarEvent) => {
@@ -57,7 +59,7 @@ const formatEventDate = (event: CalendarEvent) => {
 
 const getEventStatus = (event: CalendarEvent) => {
   if (event.start.date) return 'All Day';
-  const now = new Date();
+  const now = new Date(clock.value);
   const start = new Date(event.start.dateTime || '');
   const end = new Date(event.end.dateTime || event.start.dateTime || '');
   if (now < start) return 'Upcoming';
@@ -90,12 +92,16 @@ onMounted(() => {
   calendarStore.initializeFromStorage();
   loadCalendar();
 });
+
+// Keep events fresh on a page that stays open: this reloads only once the
+// 15-minute cache has expired.
+watch(clock, () => loadCalendar());
 </script>
 
 <template>
   <WidgetCard title="Calendar" :icon="Calendar" widgetName="calendar" displayName="Calendar">
     <template #actions>
-      <template v-if="calendarStore.isAuthenticated">
+      <template v-if="calendarStore.isSignedIn">
         <IconButton
           :icon="RefreshCw"
           :spin="calendarStore.loading"
@@ -108,7 +114,7 @@ onMounted(() => {
     </template>
 
     <!-- Sign-in -->
-    <div v-if="!calendarStore.isAuthenticated" class="text-center py-6">
+    <div v-if="!calendarStore.isSignedIn" class="text-center py-6">
       <div
         class="mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-full bg-surface-2 text-fg-muted"
       >
@@ -129,8 +135,9 @@ onMounted(() => {
       <p class="text-sm text-fg-muted mt-3">Loading your events…</p>
     </div>
 
+    <!-- A failed refresh keeps showing the events we already have -->
     <ErrorState
-      v-else-if="calendarStore.error"
+      v-else-if="calendarStore.error && !hasEvents"
       :message="calendarStore.error"
       @retry="retryLoadCalendar"
     />

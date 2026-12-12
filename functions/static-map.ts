@@ -1,4 +1,5 @@
 import { Handler } from '@netlify/functions';
+import { isCrossSiteRequest } from '../server/guard';
 
 // Hide points of interest for a cleaner look, in both themes
 const BASE_STYLES = ['feature:poi|visibility:off'];
@@ -21,12 +22,18 @@ const DARK_STYLES = [
 ];
 
 const handler: Handler = async (event, context) => {
-  // CORS headers
   const headers = {
-    'Access-Control-Allow-Origin': '*',
-    'Access-Control-Allow-Headers': 'Content-Type',
-    'Access-Control-Allow-Methods': 'GET, OPTIONS',
+    'Content-Type': 'application/json',
   };
+
+  // Only this app's own pages may call this function
+  if (isCrossSiteRequest(event)) {
+    return {
+      statusCode: 403,
+      headers,
+      body: JSON.stringify({ error: 'Forbidden' }),
+    };
+  }
 
   // Handle preflight requests
   if (event.httpMethod === 'OPTIONS') {

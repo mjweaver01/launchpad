@@ -1,5 +1,6 @@
 import { localDateKey } from '@/utils/date';
-import { ref, computed } from 'vue';
+import { ref, computed, watch } from 'vue';
+import { useNow } from './useNow';
 import { useWidgetSettingsStore } from '../stores/widgetSettings';
 import type { WaterReminderData, WaterReminder, WaterReminderSettings } from '../stores/types';
 
@@ -21,6 +22,7 @@ export function useWaterReminderInstance(widgetId: string) {
   const widgetSettingsStore = useWidgetSettingsStore();
   const data = ref<WaterReminderData>(defaultData());
   const error = ref<string | null>(null);
+  const clock = useNow();
 
   const calculateDailyGoal = (weight: number) => Math.round(weight * 0.67);
 
@@ -97,8 +99,18 @@ export function useWaterReminderInstance(widgetId: string) {
 
     data.value.settings = updatedSettings;
 
+    // Rebuild the schedule, keeping today's completed reminders that still
+    // have a slot at the same time, so changing a setting doesn't wipe progress.
     const today = localDateKey();
-    data.value.reminders = generateReminders(updatedSettings);
+    const doneByTime = new Map(
+      data.value.lastResetDate === today
+        ? data.value.reminders.filter(r => r.completed).map(r => [r.time, r] as const)
+        : []
+    );
+    data.value.reminders = generateReminders(updatedSettings).map(reminder => {
+      const done = doneByTime.get(reminder.time);
+      return done ? { ...reminder, completed: true, completedAt: done.completedAt } : reminder;
+    });
     data.value.lastResetDate = today;
 
     persist();
@@ -122,8 +134,21 @@ export function useWaterReminderInstance(widgetId: string) {
     }
   };
 
+  // Start a new day at midnight even if the page is never reloaded
+  watch(clock, () => {
+    if (data.value.lastResetDate && data.value.lastResetDate !== localDateKey()) {
+      resetDailyProgress();
+    }
+  });
+
+  /** The time now as HH:MM, to compare with reminder times. Ticks with the clock. */
+  const currentTime = computed(() => {
+    const now = new Date(clock.value);
+    return `${now.getHours().toString().padStart(2, '0')}:${now.getMinutes().toString().padStart(2, '0')}`;
+  });
+
   const todayCompletedOunces = computed(() => {
-    const today = localDateKey();
+    const today = localDateKey(new Date(clock.value));
     if (data.value.lastResetDate !== today) return 0;
     return data.value.reminders
       .filter(reminder => reminder.completed)
@@ -138,27 +163,20 @@ export function useWaterReminderInstance(widgetId: string) {
     );
   });
 
-  const nextReminder = computed(() => {
-    const now = new Date();
-    const currentTime = `${now.getHours().toString().padStart(2, '0')}:${now.getMinutes().toString().padStart(2, '0')}`;
+  const nextReminder = computed(() =>
+    data.value.reminders.find(reminder => !reminder.completed && reminder.time >= currentTime.value)
+  );
 
-    return data.value.reminders.find(
-      reminder => !reminder.completed && reminder.time >= currentTime
-    );
-  });
-
-  const overdueReminders = computed(() => {
-    const now = new Date();
-    const currentTime = `${now.getHours().toString().padStart(2, '0')}:${now.getMinutes().toString().padStart(2, '0')}`;
-
-    return data.value.reminders.filter(
-      reminder => !reminder.completed && reminder.time < currentTime
-    );
-  });
+  const overdueReminders = computed(() =>
+    data.value.reminders.filter(
+      reminder => !reminder.completed && reminder.time < currentTime.value
+    )
+  );
 
   return {
     data,
     error,
+    currentTime,
     todayCompletedOunces,
     completionPercentage,
     nextReminder,

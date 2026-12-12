@@ -1,13 +1,20 @@
 import { Handler } from '@netlify/functions';
+import { isCrossSiteRequest } from '../server/guard';
 import { getWeather } from '../server/weather';
 
 const handler: Handler = async (event, context) => {
-  // CORS headers
   const headers = {
-    'Access-Control-Allow-Origin': '*',
-    'Access-Control-Allow-Headers': 'Content-Type',
-    'Access-Control-Allow-Methods': 'GET, POST, OPTIONS',
+    'Content-Type': 'application/json',
   };
+
+  // Only this app's own pages may call this function
+  if (isCrossSiteRequest(event)) {
+    return {
+      statusCode: 403,
+      headers,
+      body: JSON.stringify({ error: 'Forbidden' }),
+    };
+  }
 
   // Handle preflight requests
   if (event.httpMethod === 'OPTIONS') {

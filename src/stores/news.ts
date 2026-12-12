@@ -161,11 +161,10 @@ export const useNewsStore = defineStore('news', () => {
     return loadCurrentPage();
   };
 
-  const refresh = (category = '', page = 1, pageSize = 10) => {
-    // Increment refresh trigger and reset pagination
+  const refresh = () => {
+    // Reload what is on screen: keep the selected category and page
     refreshTrigger.value++;
-    resetPagination();
-    return loadNews(category, page, pageSize, true);
+    return loadNews(selectedCategory.value, currentPage.value, pageSize.value, true);
   };
 
   const clearCache = () => {

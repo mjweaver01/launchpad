@@ -5,7 +5,6 @@ export { useNewsStore } from './news';
 export { useTodoStore } from './todo';
 export { useSearchStore } from './search';
 export { useCalendarStore } from './calendar';
-export { useWaterReminderStore } from './waterReminder';
 export { useWidgetStore } from './widgets';
 export { useWidgetSettingsStore } from './widgetSettings';
 export type {

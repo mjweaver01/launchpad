@@ -54,8 +54,12 @@ export const handler: Handler = async event => {
     };
   } catch (error) {
     console.error('Google token refresh error:', error);
+    // invalid_grant: the refresh token was revoked or expired, so the user must
+    // sign in again. Anything else (network, Google outage) may be temporary.
+    const message = error instanceof Error ? error.message : '';
+    const revoked = message.includes('invalid_grant');
     return {
-      statusCode: 500,
+      statusCode: revoked ? 401 : 500,
       body: JSON.stringify({
         error: 'Token refresh failed',
         details: error instanceof Error ? error.message : 'Unknown error',

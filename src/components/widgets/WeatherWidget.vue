@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { ref, onMounted, computed, watch } from 'vue';
+import { useNow } from '@/composables/useNow';
 import {
   CloudSun,
   RefreshCw,
@@ -89,6 +90,15 @@ const cachedMapImage = ref<string | null>(null);
 
 const coordinates = computed(() => weatherStore.coordinatesCache?.data || null);
 const weatherData = computed(() => weatherStore.weatherCache?.data || null);
+
+// Hours still to come or in progress: the forecast is cached for up to an
+// hour, so its first entries can have passed by the time it is shown.
+const clock = useNow();
+const upcomingHours = computed(() =>
+  (weatherData.value?.hourlyForecast ?? []).filter(
+    hour => new Date(hour.time).getTime() + 60 * 60 * 1000 > clock.value
+  )
+);
 
 const celsiusToFahrenheit = (c: number) => Math.round((c * 9) / 5 + 32);
 
@@ -256,8 +266,9 @@ onMounted(() => {
       <p class="text-sm text-fg-muted mt-3">Getting your location…</p>
     </div>
 
+    <!-- A failed refresh keeps showing the weather we already have -->
     <ErrorState
-      v-else-if="weatherStore.error"
+      v-else-if="weatherStore.error && !weatherData"
       :message="weatherStore.error"
       retry-label="Try again"
       @retry="retryLocation"
@@ -297,12 +308,9 @@ onMounted(() => {
             stroke-width="1.5"
           />
         </div>
-        <div
-          v-if="weatherData.hourlyForecast && weatherData.hourlyForecast.length > 0"
-          class="weather-summary-hours"
-        >
+        <div v-if="upcomingHours.length > 0" class="weather-summary-hours">
           <div
-            v-for="(hour, index) in weatherData.hourlyForecast.slice(0, 5)"
+            v-for="(hour, index) in upcomingHours.slice(0, 5)"
             :key="index"
             class="weather-summary-hour"
           >
@@ -371,13 +379,10 @@ onMounted(() => {
           </div>
         </div>
 
-        <div
-          v-if="weatherData.hourlyForecast && weatherData.hourlyForecast.length > 0"
-          class="weather-hourly -mx-6 px-6 overflow-x-auto"
-        >
+        <div v-if="upcomingHours.length > 0" class="weather-hourly -mx-6 px-6 overflow-x-auto">
           <div class="weather-hourly-row" style="min-width: max-content">
             <div
-              v-for="(hour, index) in weatherData.hourlyForecast.slice(0, 12)"
+              v-for="(hour, index) in upcomingHours.slice(0, 12)"
               :key="index"
               class="weather-hourly-tile border border-border bg-surface"
             >

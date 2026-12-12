@@ -21,6 +21,7 @@ const props = withDefaults(
 const {
   data: waterData,
   error: waterError,
+  currentTime,
   todayCompletedOunces,
   completionPercentage,
   nextReminder,
@@ -38,11 +39,7 @@ const localStartTime = ref('08:00');
 const localEndTime = ref('22:00');
 const localInterval = ref(2);
 
-const isOverdue = (time: string): boolean => {
-  const now = new Date();
-  const currentTime = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
-  return time < currentTime;
-};
+const isOverdue = (time: string): boolean => time < currentTime.value;
 
 const sortedReminders = computed(() => {
   return [...waterData.value.reminders].sort((a, b) => {
@@ -106,10 +103,7 @@ onMounted(() => {
 
     <!-- Settings Panel -->
     <Transition name="ui-collapse">
-      <div
-        v-if="showSettings"
-        class="mb-5 rounded-xl border border-border bg-surface-2 p-4"
-      >
+      <div v-if="showSettings" class="mb-5 rounded-xl border border-border bg-surface-2 p-4">
         <h3 class="text-sm font-semibold text-fg mb-3">Settings</h3>
 
         <div class="mb-4">
@@ -215,10 +209,7 @@ onMounted(() => {
       <div
         class="flex h-10 w-10 items-center justify-center rounded-full bg-brand-100 dark:bg-brand-900"
       >
-        <Droplet
-          class="h-5 w-5 text-brand-600 dark:text-brand-300"
-          fill="currentColor"
-        />
+        <Droplet class="h-5 w-5 text-brand-600 dark:text-brand-300" fill="currentColor" />
       </div>
       <div class="flex-1 min-w-0">
         <div class="text-sm font-medium text-fg">Next reminder</div>
@@ -285,11 +276,7 @@ onMounted(() => {
           <div class="flex items-center gap-2">
             <span
               class="text-sm font-medium tabular-nums"
-              :class="
-                reminder.completed
-                  ? 'text-fg-subtle line-through'
-                  : 'text-fg'
-              "
+              :class="reminder.completed ? 'text-fg-subtle line-through' : 'text-fg'"
             >
               {{ reminder.time }}
             </span>
@@ -303,25 +290,13 @@ onMounted(() => {
           </div>
         </div>
 
-        <UiPill
-          v-if="reminder.completed"
-          variant="success"
-        >
-          Done
-        </UiPill>
-        <UiPill
-          v-else-if="isOverdue(reminder.time)"
-          variant="warning"
-        >
-          Overdue
-        </UiPill>
+        <UiPill v-if="reminder.completed" variant="success"> Done </UiPill>
+        <UiPill v-else-if="isOverdue(reminder.time)" variant="warning"> Overdue </UiPill>
       </div>
     </TransitionGroup>
 
     <div v-if="waterData.reminders.length > 0" class="mt-5 pt-4 border-t border-border">
-      <UiButton variant="ghost" size="sm" block @click="resetDailyProgress">
-        Reset day
-      </UiButton>
+      <UiButton variant="ghost" size="sm" block @click="resetDailyProgress"> Reset day </UiButton>
     </div>
   </WidgetCard>
 </template>
