@@ -33,6 +33,10 @@ const DEFAULT_ROW_SPANS: Record<string, number> = {
   SearchWidget: 6,
   NextMeetingWidget: 4,
   PresenceWidget: 4,
+  CommuteWidget: 4,
+  PomodoroWidget: 5,
+  SpotifyWidget: 4,
+  VerseWidget: 5,
 };
 const FALLBACK_ROW_SPAN = 7;
 
@@ -99,6 +103,15 @@ export const useWidgetStore = defineStore('widgets', () => {
       visible: false,
     },
     { id: 'presence', name: 'Status', component: 'PresenceWidget', order: 11, visible: false },
+    { id: 'markets', name: 'Markets', component: 'MarketsWidget', order: 12, visible: false },
+    { id: 'sports', name: 'Scores', component: 'SportsWidget', order: 13, visible: false },
+    { id: 'packages', name: 'Packages', component: 'PackagesWidget', order: 14, visible: false },
+    { id: 'commute', name: 'Commute', component: 'CommuteWidget', order: 15, visible: false },
+    { id: 'github', name: 'GitHub', component: 'GitHubWidget', order: 16, visible: false },
+    { id: 'pomodoro', name: 'Focus Timer', component: 'PomodoroWidget', order: 17, visible: false },
+    { id: 'spotify', name: 'Now Playing', component: 'SpotifyWidget', order: 18, visible: false },
+    { id: 'photo-frame', name: 'Photo Frame', component: 'PhotoFrameWidget', order: 19, visible: false },
+    { id: 'verse', name: 'Verse', component: 'VerseWidget', order: 20, visible: false },
   ];
 
   // Reactive state

@@ -19,7 +19,19 @@ A personal dashboard built with Vue 3 and Netlify Functions. Widgets can be show
 - Microsoft To Do: open tasks from your default list, which you can add to and tick off
 - Status: the status Teams is showing for you
 
-The last five start hidden; switch them on under Widgets on the dashboard. Messages, Mail, Microsoft To Do and Status need a Microsoft account.
+- Markets: prices and the day's change for stocks, funds, indexes and crypto
+- Scores: live scores, finals and start times for one league
+- Packages: saved tracking numbers, each linking to its carrier's tracking page (no live status)
+- Commute: travel time to a saved place right now, with traffic
+- GitHub: pull requests waiting for your review, and your own
+- Focus Timer: a Pomodoro timer with short and long breaks
+- Now Playing: what your Spotify account is playing
+- Photo Frame: a slideshow of photos picked from the device
+- Verse: a Bible verse for the day
+
+Everything from Next Meeting down starts hidden; switch widgets on under Widgets on the dashboard. Messages, Mail, Microsoft To Do and Status need a Microsoft account.
+
+Markets and Scores read Yahoo Finance and ESPN feeds that need no key but are not official APIs, so they can stop working without notice. Verse loads its text from bible-api.com. GitHub asks for a personal access token, which is kept in the browser. Photo Frame keeps its photos in the browser too.
 
 Full screen mode shows the visible widgets without the header and keeps the screen awake, for a phone or tablet left on a stand. The theme can switch between light, dark and a red-filtered night mode by time of day or by sunrise and sunset.
 
@@ -46,7 +58,8 @@ Each widget needs its own keys in `.env`. A widget without its keys shows an err
 | `NEWS_API_KEY` | News |
 | `OPENAI_API_KEY` | AI Search |
 | `OPENAI_MODEL` | AI Search. Optional, defaults to `gpt-4o-mini` |
-| `VITE_GOOGLE_MAPS_API_KEY` | Weather map and place names. Without it there is no map, and place names come from free geocoders |
+| `VITE_GOOGLE_MAPS_API_KEY` | Weather map and place names. Without it there is no map, and place names come from free geocoders. Also Commute, which needs the Routes API switched on for the key |
+| `VITE_SPOTIFY_CLIENT_ID` | Now Playing. The client ID of an app from the [Spotify developer dashboard](https://developer.spotify.com/dashboard) with the redirect URI `https://<your-site>/auth/spotify/callback`. Spotify does not accept `localhost`: for local use register `http://127.0.0.1:7410/auth/spotify/callback` and open the app at that address |
 | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `VITE_GOOGLE_CLIENT_ID` | Calendar sign-in with Google. The two client ID variables hold the same value |
 | `MICROSOFT_CLIENT_ID`, `MICROSOFT_CLIENT_SECRET`, `VITE_MICROSOFT_CLIENT_ID` | Calendar sign-in with Microsoft (see below). The two client ID variables hold the same value |
 | `VITE_MICROSOFT_TENANT_ID` | Optional, defaults to `common`. Set it to the directory (tenant) ID when the app is registered for one organization only |

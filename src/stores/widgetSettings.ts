@@ -37,6 +37,8 @@ export interface WidgetSettingsEntry {
   time?: TimeWidgetSettings;
   weather?: WeatherWidgetSettings;
   waterReminder?: WaterReminderData;
+  /** Settings of the simpler widgets, which each define their own shape (see useWidgetOptions). */
+  options?: Record<string, unknown>;
 }
 
 const STORAGE_KEY = 'widget-instance-settings';
@@ -145,6 +147,16 @@ export const useWidgetSettingsStore = defineStore('widgetSettings', () => {
     persist();
   };
 
+  /** Reads without creating an entry, so it is safe inside a computed. */
+  const getOptions = (widgetId: string): Record<string, unknown> =>
+    byWidgetId.value[widgetId]?.options ?? {};
+
+  const setOptions = (widgetId: string, patch: Record<string, unknown>) => {
+    const entry = getEntry(widgetId);
+    entry.options = { ...entry.options, ...cloneSettings(patch) };
+    persist();
+  };
+
   const copySettings = (fromWidgetId: string, toWidgetId: string) => {
     const source = byWidgetId.value[fromWidgetId];
     if (!source) return;
@@ -211,6 +223,8 @@ export const useWidgetSettingsStore = defineStore('widgetSettings', () => {
     setWeatherSettings,
     getWaterReminderData,
     setWaterReminderData,
+    getOptions,
+    setOptions,
     copySettings,
     removeWidgetSettings,
     pruneToWidgetIds,

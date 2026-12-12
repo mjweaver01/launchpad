@@ -1,6 +1,7 @@
 import { createRouter, createWebHistory, RouteRecordRaw } from 'vue-router';
 import Home from './pages/Home.vue';
 import AuthCallback from './pages/AuthCallback.vue';
+import SpotifyCallback from './pages/SpotifyCallback.vue';
 import Widget from './pages/Widget.vue';
 import FullScreen from './pages/FullScreen.vue';
 import { readRememberedFullScreen } from './stores/fullScreen';
@@ -38,6 +39,11 @@ export const routes: Array<RouteRecordRaw> = [
     name: 'MicrosoftCallback',
     component: AuthCallback,
     props: { provider: 'microsoft' },
+  },
+  {
+    path: '/auth/spotify/callback',
+    name: 'SpotifyCallback',
+    component: SpotifyCallback,
   },
 ];
 

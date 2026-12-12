@@ -14,6 +14,15 @@ import MessagesWidget from '../components/widgets/MessagesWidget.vue';
 import MailWidget from '../components/widgets/MailWidget.vue';
 import MicrosoftTodoWidget from '../components/widgets/MicrosoftTodoWidget.vue';
 import PresenceWidget from '../components/widgets/PresenceWidget.vue';
+import MarketsWidget from '../components/widgets/MarketsWidget.vue';
+import SportsWidget from '../components/widgets/SportsWidget.vue';
+import PackagesWidget from '../components/widgets/PackagesWidget.vue';
+import CommuteWidget from '../components/widgets/CommuteWidget.vue';
+import GitHubWidget from '../components/widgets/GitHubWidget.vue';
+import PomodoroWidget from '../components/widgets/PomodoroWidget.vue';
+import SpotifyWidget from '../components/widgets/SpotifyWidget.vue';
+import PhotoFrameWidget from '../components/widgets/PhotoFrameWidget.vue';
+import VerseWidget from '../components/widgets/VerseWidget.vue';
 import EmptyState from '../components/ui/EmptyState.vue';
 
 const route = useRoute();
@@ -32,9 +41,33 @@ const widgetMap = {
   mail: MailWidget,
   'microsoft-todo': MicrosoftTodoWidget,
   presence: PresenceWidget,
+  markets: MarketsWidget,
+  sports: SportsWidget,
+  packages: PackagesWidget,
+  commute: CommuteWidget,
+  github: GitHubWidget,
+  pomodoro: PomodoroWidget,
+  spotify: SpotifyWidget,
+  'photo-frame': PhotoFrameWidget,
+  verse: VerseWidget,
 };
 
 const availableWidgets = Object.keys(widgetMap);
+
+// Widgets with per-instance settings; the page shows the built-in instance, whose id is the route name.
+const WITH_INSTANCE_SETTINGS = new Set([
+  'time',
+  'weather',
+  'water',
+  'water-reminder',
+  'markets',
+  'sports',
+  'packages',
+  'commute',
+  'pomodoro',
+  'photo-frame',
+  'verse',
+]);
 
 const currentWidget = computed(() => {
   const widgetName = (route.params.name as string)?.toLowerCase();
@@ -49,12 +82,7 @@ const widgetInstanceId = computed(() => {
 
 const widgetInstanceProps = computed(() => {
   const widgetName = (route.params.name as string)?.toLowerCase();
-  if (
-    widgetName === 'time' ||
-    widgetName === 'weather' ||
-    widgetName === 'water' ||
-    widgetName === 'water-reminder'
-  ) {
+  if (WITH_INSTANCE_SETTINGS.has(widgetName)) {
     return { widgetId: widgetInstanceId.value };
   }
   return {};
