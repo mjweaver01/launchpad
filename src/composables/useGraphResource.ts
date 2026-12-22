@@ -1,7 +1,7 @@
 import { computed, onMounted, ref, shallowRef, watch } from 'vue';
 import { useCalendarStore } from '../stores/calendar';
 import { CacheStorage } from '../stores/storage';
-import { useNow } from './useNow';
+import { useAutoRefresh } from './useAutoRefresh';
 
 /** signed-out: no Microsoft account. needs-access: signed in, but this widget's permissions were not allowed yet. */
 export type GraphStatus = 'signed-out' | 'needs-access' | 'ready';
@@ -32,7 +32,6 @@ export function useGraphResource<T>(options: {
   load: () => Promise<T>;
 }) {
   const calendarStore = useCalendarStore();
-  const clock = useNow();
   const storageKey = `graph_${options.cacheKey}`;
 
   const data = shallowRef<T | null>(null);
@@ -91,7 +90,7 @@ export function useGraphResource<T>(options: {
     load();
   });
 
-  watch(clock, () => load());
+  useAutoRefresh(() => load());
 
   watch(status, value => {
     if (value === 'ready') {

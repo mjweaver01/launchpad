@@ -3,7 +3,7 @@ import { ref, computed } from 'vue';
 import type { NewsArticle, NewsResponse, CacheEntry } from './types';
 import { CACHE_DURATION, NEWS_RETRY_INTERVAL } from './types';
 import { CacheStorage } from './storage';
-import { createAutoRefresh } from './autoRefresh';
+import { createRefreshIfStale } from './autoRefresh';
 
 export const useNewsStore = defineStore('news', () => {
   // State
@@ -168,10 +168,10 @@ export const useNewsStore = defineStore('news', () => {
     return loadNews(selectedCategory.value, currentPage.value, pageSize.value, true);
   };
 
-  // Automatic refresh, running while at least one news widget is on screen.
-  // It reloads the category and page being shown once they are an hour old
-  // (CACHE_DURATION, the lifetime loadNews gives each page).
-  const autoRefresh = createAutoRefresh({
+  // For the widgets' automatic refresh: reloads the category and page being
+  // shown once they are an hour old (CACHE_DURATION, the lifetime loadNews
+  // gives each page).
+  const refreshIfStale = createRefreshIfStale({
     name: 'News',
     isFresh: () =>
       isNewsCacheValid(getNewsCacheKey(selectedCategory.value, currentPage.value, pageSize.value)),
@@ -233,8 +233,7 @@ export const useNewsStore = defineStore('news', () => {
     goToPage,
     changeCategory,
     refresh,
-    startAutoRefresh: autoRefresh.start,
-    stopAutoRefresh: autoRefresh.stop,
+    refreshIfStale,
     clearCache,
     clearExpiredCache,
     initializeFromStorage,

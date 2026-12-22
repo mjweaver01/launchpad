@@ -1,7 +1,8 @@
 <script setup lang="ts">
-import { onMounted, onUnmounted } from 'vue';
+import { onMounted } from 'vue';
 import { Newspaper, RefreshCw, Image as ImageIcon, ChevronLeft, ChevronRight } from 'lucide-vue-next';
 import { useNewsStore } from '../../stores';
+import { useAutoRefresh } from '../../composables/useAutoRefresh';
 import WidgetCard from './WidgetCard.vue';
 import IconButton from '../ui/IconButton.vue';
 import UiSelect from '../ui/UiSelect.vue';
@@ -60,10 +61,10 @@ const handleRefresh = () => newsStore.loadCurrentPage(true);
 
 onMounted(() => {
   if (!newsStore.currentNewsData) newsStore.loadCurrentPage();
-  newsStore.startAutoRefresh();
+  newsStore.refreshIfStale();
 });
 
-onUnmounted(() => newsStore.stopAutoRefresh());
+useAutoRefresh(newsStore.refreshIfStale);
 </script>
 
 <template>

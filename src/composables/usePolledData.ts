@@ -1,6 +1,6 @@
 import { onMounted, ref, shallowRef, watch } from 'vue';
 import { CacheStorage } from '../stores/storage';
-import { useNow } from './useNow';
+import { useAutoRefresh } from './useAutoRefresh';
 
 // The last result stays on the device this long, to show at once on the next
 // visit while a fresh copy loads.
@@ -23,8 +23,6 @@ export function usePolledData<T>(options: {
   ttl: number | ((data: T) => number);
   load: () => Promise<T>;
 }) {
-  const clock = useNow();
-
   const data = shallowRef<T | null>(null);
   const loading = ref(false);
   const error = ref('');
@@ -95,7 +93,7 @@ export function usePolledData<T>(options: {
 
   onMounted(reset);
   watch(options.key, reset);
-  watch(clock, () => load());
+  useAutoRefresh(() => load());
 
   return { data, loading, error, refresh: () => load(true) };
 }

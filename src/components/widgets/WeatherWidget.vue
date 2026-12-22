@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref, onMounted, onUnmounted, computed, watch } from 'vue';
+import { ref, onMounted, computed, watch } from 'vue';
 import { useNow } from '@/composables/useNow';
 import {
   CloudSun,
@@ -27,6 +27,7 @@ import {
 } from '../../stores';
 import type { WeatherLayout } from '../../stores/widgetSettings';
 import { WEATHER_REFRESH_INTERVAL } from '../../stores/types';
+import { useAutoRefresh } from '../../composables/useAutoRefresh';
 import WidgetCard from './WidgetCard.vue';
 import IconButton from '../ui/IconButton.vue';
 import WidgetPaddingSetting from './WidgetPaddingSetting.vue';
@@ -260,10 +261,10 @@ onMounted(() => {
   colorIcons.value = weatherSettings.colorIcons;
   weatherStore.initializeFromStorage();
   if (!weatherStore.weatherCache?.data) loadWeather();
-  weatherStore.startAutoRefresh();
+  weatherStore.refreshIfStale();
 });
 
-onUnmounted(() => weatherStore.stopAutoRefresh());
+useAutoRefresh(weatherStore.refreshIfStale);
 </script>
 
 <template>

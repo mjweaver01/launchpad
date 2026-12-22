@@ -1,7 +1,8 @@
 <script setup lang="ts">
 import { eventStart } from '@/utils/date';
-import { onMounted, computed, watch } from 'vue';
+import { onMounted, computed } from 'vue';
 import { useNow } from '@/composables/useNow';
+import { useAutoRefresh } from '@/composables/useAutoRefresh';
 import { Calendar, RefreshCw, LogOut, MapPin, ExternalLink, CalendarDays } from 'lucide-vue-next';
 import { useCalendarStore } from '../../stores';
 import type { CalendarEvent } from '../../stores/types';
@@ -91,7 +92,7 @@ onMounted(() => {
 
 // Keep events fresh on a page that stays open: this reloads only once the
 // 15-minute cache has expired.
-watch(clock, () => loadCalendar());
+useAutoRefresh(loadCalendar);
 </script>
 
 <template>

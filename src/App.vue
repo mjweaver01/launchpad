@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { onMounted, onUnmounted, ref } from 'vue';
+import { onMounted, onUnmounted } from 'vue';
 import AppHeader from './components/AppHeader.vue';
 import {
   useWeatherStore,
@@ -17,17 +17,9 @@ const calendarStore = useCalendarStore();
 const darkModeStore = useDarkModeStore();
 const redHueStore = useRedHueStore();
 const autoThemeStore = useAutoThemeStore();
-const refreshInterval = ref<ReturnType<typeof setInterval> | null>(null);
 
-// Weather and news aren't here: their stores refresh themselves, by the age
-// of their data.
-const refreshData = async () => {
-  try {
-    await calendarStore.refresh();
-  } catch (error) {
-    console.error('Error during auto-refresh:', error);
-  }
-};
+// No refresh timer here: each widget keeps its own data fresh while it is on
+// screen (see useAutoRefresh).
 
 onMounted(() => {
   CacheStorage.clearExpired();
@@ -37,12 +29,9 @@ onMounted(() => {
   redHueStore.initializeRedHue();
   calendarStore.initializeFromStorage();
   autoThemeStore.initializeAutoTheme();
-
-  refreshInterval.value = setInterval(refreshData, 60 * 60 * 1000);
 });
 
 onUnmounted(() => {
-  if (refreshInterval.value) clearInterval(refreshInterval.value);
   autoThemeStore.cleanup();
 });
 </script>

@@ -1,7 +1,8 @@
 <script setup lang="ts">
-import { computed, onMounted, watch } from 'vue';
+import { computed, onMounted } from 'vue';
 import { Video, CalendarClock, MapPin, CalendarCheck } from 'lucide-vue-next';
 import { useNow } from '@/composables/useNow';
+import { useAutoRefresh } from '@/composables/useAutoRefresh';
 import { eventEnd } from '@/utils/date';
 import { useCalendarStore } from '../../stores';
 import WidgetCard from './WidgetCard.vue';
@@ -69,7 +70,7 @@ onMounted(() => {
 });
 
 // Reloads only once the calendar's 15-minute cache has expired
-watch(clock, load);
+useAutoRefresh(load);
 </script>
 
 <template>

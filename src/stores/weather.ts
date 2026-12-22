@@ -3,7 +3,7 @@ import { ref } from 'vue';
 import type { WeatherData, Coordinates, CacheEntry } from './types';
 import { CACHE_DURATION, WEATHER_REFRESH_INTERVAL, WEATHER_RETRY_INTERVAL } from './types';
 import { CacheStorage } from './storage';
-import { createAutoRefresh } from './autoRefresh';
+import { createRefreshIfStale } from './autoRefresh';
 
 const WEATHER_CACHE_KEY = 'weather_data';
 const COORDINATES_CACHE_KEY = 'coordinates_data';
@@ -207,8 +207,8 @@ export const useWeatherStore = defineStore('weather', () => {
     return loadWeather(true);
   };
 
-  // Automatic refresh, running while at least one weather widget is on screen
-  const autoRefresh = createAutoRefresh({
+  // For the widgets' automatic refresh: reloads once the weather is stale
+  const refreshIfStale = createRefreshIfStale({
     name: 'Weather',
     isFresh: isWeatherFresh,
     isLoading: () => loading.value,
@@ -238,8 +238,7 @@ export const useWeatherStore = defineStore('weather', () => {
     loadCoordinates,
     loadWeather,
     refresh,
-    startAutoRefresh: autoRefresh.start,
-    stopAutoRefresh: autoRefresh.stop,
+    refreshIfStale,
     clearCache,
     initializeFromStorage,
   };
