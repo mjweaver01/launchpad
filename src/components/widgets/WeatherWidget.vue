@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref, onMounted, computed, watch } from 'vue';
+import { ref, onMounted, onUnmounted, computed, watch } from 'vue';
 import { useNow } from '@/composables/useNow';
 import {
   CloudSun,
@@ -26,6 +26,7 @@ import {
   useDarkModeStore,
 } from '../../stores';
 import type { WeatherLayout } from '../../stores/widgetSettings';
+import { WEATHER_REFRESH_INTERVAL } from '../../stores/types';
 import WidgetCard from './WidgetCard.vue';
 import IconButton from '../ui/IconButton.vue';
 import WidgetPaddingSetting from './WidgetPaddingSetting.vue';
@@ -98,6 +99,21 @@ const upcomingHours = computed(() =>
   (weatherData.value?.hourlyForecast ?? []).filter(
     hour => new Date(hour.time).getTime() + 60 * 60 * 1000 > clock.value
   )
+);
+
+// Weather that is two refreshes old means refreshing is failing. The layouts
+// stay as they are; the refresh button turns amber and its tooltip says how
+// old the weather is.
+const staleAge = computed(() => {
+  const fetchedAt = weatherStore.weatherCache?.timestamp;
+  if (!fetchedAt) return null;
+  const age = clock.value - fetchedAt;
+  if (age < 2 * WEATHER_REFRESH_INTERVAL) return null;
+  const minutes = Math.floor(age / 60_000);
+  return minutes < 60 ? `${minutes} min ago` : `${Math.floor(minutes / 60)} hr ago`;
+});
+const refreshLabel = computed(() =>
+  staleAge.value ? `Updated ${staleAge.value} · Refresh weather` : 'Refresh weather'
 );
 
 // The hours shown in the full layout's row.
@@ -244,7 +260,10 @@ onMounted(() => {
   colorIcons.value = weatherSettings.colorIcons;
   weatherStore.initializeFromStorage();
   if (!weatherStore.weatherCache?.data) loadWeather();
+  weatherStore.startAutoRefresh();
 });
+
+onUnmounted(() => weatherStore.stopAutoRefresh());
 </script>
 
 <template>
@@ -266,7 +285,8 @@ onMounted(() => {
         :icon="RefreshCw"
         :spin="weatherStore.loading"
         :disabled="weatherStore.loading"
-        label="Refresh weather"
+        :label="refreshLabel"
+        :class="{ 'text-warning': staleAge }"
         @click="loadWeather(true)"
       />
     </template>

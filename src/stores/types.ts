@@ -152,6 +152,11 @@ export interface CalendarAuthState {
 
 // Cache duration in milliseconds (1 hour)
 export const CACHE_DURATION = 60 * 60 * 1000;
+// Weather is fetched again once it is this old (15 minutes). Each fetch costs
+// one record of the weather API's daily allowance.
+export const WEATHER_REFRESH_INTERVAL = 15 * 60 * 1000;
+// After a failed weather fetch, wait this long before trying again (5 minutes)
+export const WEATHER_RETRY_INTERVAL = 5 * 60 * 1000;
 // Todo cache duration - 1 year
 export const TODO_CACHE_DURATION = 365 * 24 * 60 * 60 * 1000;
 // Search cache duration - shorter since search results can become outdated quickly (30 minutes)

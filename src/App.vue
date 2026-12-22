@@ -19,9 +19,10 @@ const redHueStore = useRedHueStore();
 const autoThemeStore = useAutoThemeStore();
 const refreshInterval = ref<ReturnType<typeof setInterval> | null>(null);
 
+// Weather isn't here: its store refreshes itself, more often than this.
 const refreshData = async () => {
   try {
-    await Promise.all([weatherStore.refresh(), newsStore.refresh(), calendarStore.refresh()]);
+    await Promise.all([newsStore.refresh(), calendarStore.refresh()]);
   } catch (error) {
     console.error('Error during auto-refresh:', error);
   }
