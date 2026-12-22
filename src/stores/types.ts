@@ -157,6 +157,9 @@ export const CACHE_DURATION = 60 * 60 * 1000;
 export const WEATHER_REFRESH_INTERVAL = 15 * 60 * 1000;
 // After a failed weather fetch, wait this long before trying again (5 minutes)
 export const WEATHER_RETRY_INTERVAL = 5 * 60 * 1000;
+// After a failed news fetch, wait this long before trying again (15 minutes).
+// Longer than weather's: the news API's daily allowance is much smaller.
+export const NEWS_RETRY_INTERVAL = 15 * 60 * 1000;
 // Todo cache duration - 1 year
 export const TODO_CACHE_DURATION = 365 * 24 * 60 * 60 * 1000;
 // Search cache duration - shorter since search results can become outdated quickly (30 minutes)

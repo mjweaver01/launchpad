@@ -3,6 +3,7 @@ import { ref } from 'vue';
 import type { WeatherData, Coordinates, CacheEntry } from './types';
 import { CACHE_DURATION, WEATHER_REFRESH_INTERVAL, WEATHER_RETRY_INTERVAL } from './types';
 import { CacheStorage } from './storage';
+import { createAutoRefresh } from './autoRefresh';
 
 const WEATHER_CACHE_KEY = 'weather_data';
 const COORDINATES_CACHE_KEY = 'coordinates_data';
@@ -121,18 +122,12 @@ export const useWeatherStore = defineStore('weather', () => {
 
   // One request at a time: callers that overlap share the one in flight.
   let inFlight: Promise<WeatherData> | null = null;
-  let lastFailureAt = 0;
 
   const loadWeather = (forceRefresh = false): Promise<WeatherData> => {
     if (inFlight) return inFlight;
-    inFlight = fetchWeather(forceRefresh)
-      .catch(err => {
-        lastFailureAt = Date.now();
-        throw err;
-      })
-      .finally(() => {
-        inFlight = null;
-      });
+    inFlight = fetchWeather(forceRefresh).finally(() => {
+      inFlight = null;
+    });
     return inFlight;
   };
 
@@ -212,35 +207,14 @@ export const useWeatherStore = defineStore('weather', () => {
     return loadWeather(true);
   };
 
-  // Automatic refresh, running while at least one weather widget is on screen.
-  // It goes by the age of the data, not by time since the page loaded, so a
-  // reload can't leave old weather up for another full interval.
-  let autoRefreshUsers = 0;
-  let autoRefreshTimer: ReturnType<typeof setInterval> | null = null;
-
-  const refreshIfStale = () => {
-    // A hidden tab waits until it is looked at again
-    if (document.hidden || isWeatherFresh()) return;
-    // Don't hammer the API during an outage or once the daily allowance is spent
-    if (Date.now() - lastFailureAt < WEATHER_RETRY_INTERVAL) return;
-    loadWeather().catch(err => console.error('Weather auto-refresh failed:', err));
-  };
-
-  const startAutoRefresh = () => {
-    autoRefreshUsers++;
-    if (autoRefreshUsers > 1) return;
-    autoRefreshTimer = setInterval(refreshIfStale, 60 * 1000);
-    document.addEventListener('visibilitychange', refreshIfStale);
-    refreshIfStale();
-  };
-
-  const stopAutoRefresh = () => {
-    autoRefreshUsers = Math.max(0, autoRefreshUsers - 1);
-    if (autoRefreshUsers > 0) return;
-    if (autoRefreshTimer) clearInterval(autoRefreshTimer);
-    autoRefreshTimer = null;
-    document.removeEventListener('visibilitychange', refreshIfStale);
-  };
+  // Automatic refresh, running while at least one weather widget is on screen
+  const autoRefresh = createAutoRefresh({
+    name: 'Weather',
+    isFresh: isWeatherFresh,
+    isLoading: () => loading.value,
+    refresh: () => loadWeather(),
+    retryInterval: WEATHER_RETRY_INTERVAL,
+  });
 
   const clearCache = () => {
     weatherCache.value = null;
@@ -264,8 +238,8 @@ export const useWeatherStore = defineStore('weather', () => {
     loadCoordinates,
     loadWeather,
     refresh,
-    startAutoRefresh,
-    stopAutoRefresh,
+    startAutoRefresh: autoRefresh.start,
+    stopAutoRefresh: autoRefresh.stop,
     clearCache,
     initializeFromStorage,
   };
